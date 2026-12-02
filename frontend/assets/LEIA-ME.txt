@@ -1,0 +1,1 @@
+Coloque aqui o ícone (icon.png 1024x1024) e a imagem da splash da loja e referencie em app.json ("icon" e plugin "expo-splash-screen").

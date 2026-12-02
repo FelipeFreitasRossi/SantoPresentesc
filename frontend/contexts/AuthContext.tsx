@@ -1,0 +1,78 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+
+import { api, setUnauthorizedHandler } from "@/services/api";
+import { tokenStore } from "@/services/storage";
+import type { User } from "@/types";
+
+interface AuthContextValue {
+  user: User | null;
+  ready: boolean;
+  login(email: string, password: string): Promise<User>;
+  register(data: { name: string; email: string; password: string; phone?: string | null }): Promise<User>;
+  logout(): Promise<void>;
+  refresh(): Promise<void>;
+  updateProfile(data: { name?: string; phone?: string | null }): Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null));
+    (async () => {
+      if (await tokenStore.get()) {
+        try {
+          setUser(await api.me());
+        } catch {
+          await tokenStore.set(null);
+        }
+      }
+      setReady(true);
+    })();
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const res = await api.login({ email: email.trim(), password });
+    await tokenStore.set(res.token);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
+  const register = useCallback(async (data: { name: string; email: string; password: string; phone?: string | null }) => {
+    const res = await api.register({ ...data, name: data.name.trim(), email: data.email.trim() });
+    await tokenStore.set(res.token);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
+  const logout = useCallback(async () => {
+    await tokenStore.set(null);
+    setUser(null);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      setUser(await api.me());
+    } catch {}
+  }, []);
+
+  const updateProfile = useCallback(async (data: { name?: string; phone?: string | null }) => {
+    setUser(await api.updateMe(data));
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, ready, login, register, logout, refresh, updateProfile }),
+    [user, ready, login, register, logout, refresh, updateProfile],
+  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth precisa estar dentro de AuthProvider");
+  return ctx;
+}

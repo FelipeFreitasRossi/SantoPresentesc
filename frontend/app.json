@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "SantoPresentesc",
+    "slug": "santopresentesc",
+    "scheme": "santopresentesc",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F5F5EF",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.santopresentesc.app"
+    },
+    "android": {
+      "package": "br.com.santopresentesc.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#F5F5EF"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F5F5EF",
+          "image": "./assets/logo.png",
+          "imageWidth": 120
+        }
+      ]
+    ],
+    "icon": "./assets/icon.png"
+  }
+}

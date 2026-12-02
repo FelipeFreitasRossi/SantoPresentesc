@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SantoPresentesc — Presentes que contam histórias</title>
+  <meta name="description" content="SantoPresentesc: perfumes, joias, relógios, velas e kits presente com embalagem especial e programa de fidelidade Santo Club." />
+  <meta name="theme-color" content="#5a1630" />
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="is-loading">
+
+  <!-- ============ TELA DE CARREGAMENTO ============ -->
+  <div id="loader" aria-hidden="true">
+    <div class="loader__inner">
+      <svg class="loader__mark" viewBox="0 0 64 64" fill="none">
+        <rect x="10" y="24" width="44" height="32" rx="3" />
+        <rect x="7" y="17" width="50" height="9" rx="2" />
+        <path d="M32 17v39" />
+        <path d="M32 17c-4-9-15-10-15-3 0 4 8 3 15 3zm0 0c4-9 15-10 15-3 0 4-8 3-15 3z" />
+      </svg>
+      <p class="loader__word"><span>Santo</span><em>Presentesc</em></p>
+      <div class="loader__bar"><i id="loaderBar"></i></div>
+      <p class="loader__pct" id="loaderPct">0%</p>
+    </div>
+    <div class="loader__curtain loader__curtain--l"></div>
+    <div class="loader__curtain loader__curtain--r"></div>
+  </div>
+
+  <div class="scroll-progress" id="scrollProgress"></div>
+
+  <!-- ============ CABEÇALHO ============ -->
+  <header class="header" id="header">
+    <div class="announce">
+      <div class="announce__track">
+        <span>Frete grátis acima de R$ 299</span><span>✦</span>
+        <span>Embalagem presente em todos os pedidos</span><span>✦</span>
+        <span>Ganhe 100 pontos no Santo Club ao criar sua conta</span><span>✦</span>
+        <span>Frete grátis acima de R$ 299</span><span>✦</span>
+        <span>Embalagem presente em todos os pedidos</span><span>✦</span>
+        <span>Ganhe 100 pontos no Santo Club ao criar sua conta</span><span>✦</span>
+      </div>
+    </div>
+    <div class="header__bar container">
+      <a href="#top" class="brand" aria-label="SantoPresentesc — início">
+        <img src="assets/logo.svg" alt="" width="34" height="34" />
+        <span class="brand__name">Santo<em>Presentesc</em></span>
+      </a>
+      <nav class="nav" aria-label="Principal">
+        <a href="#categorias">Categorias</a>
+        <a href="#destaques">Destaques</a>
+        <a href="#loja">Loja</a>
+        <a href="#club">Santo Club</a>
+      </nav>
+      <div class="header__actions">
+        <button class="icon-btn" id="searchToggle" aria-label="Buscar">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <button class="icon-btn" id="favToggle" aria-label="Favoritos">
+          <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20z"/></svg>
+          <span class="badge" id="favBadge" hidden>0</span>
+        </button>
+        <button class="icon-btn" id="accountToggle" aria-label="Minha conta">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+          <span class="dot" id="accountDot" hidden></span>
+        </button>
+        <button class="icon-btn" id="cartToggle" aria-label="Sacola">
+          <svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+          <span class="badge" id="cartBadge" hidden>0</span>
+        </button>
+      </div>
+    </div>
+    <div class="searchbar" id="searchbar">
+      <div class="container">
+        <input type="search" id="searchInput" placeholder="Buscar perfumes, joias, kits…" autocomplete="off" />
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ============ HERO ============ -->
+    <section class="hero">
+      <div class="hero__media" data-parallax="0.25">
+        <img src="https://images.unsplash.com/photo-1513885535751-8b9238bd345a?w=1900&q=80&auto=format&fit=crop" alt="Presentes embrulhados com laço" data-fallback="hero" />
+      </div>
+      <div class="hero__veil"></div>
+      <div class="hero__content container">
+        <p class="eyebrow reveal">Coleção de fim de ano</p>
+        <h1 class="hero__title">
+          <span class="line"><span>Presentes que</span></span>
+          <span class="line"><span><em>contam histórias</em></span></span>
+        </h1>
+        <p class="hero__lead reveal" data-delay="3">Peças escolhidas uma a uma, embaladas à mão e entregues com o cuidado de quem conhece o valor de um gesto.</p>
+        <div class="hero__cta reveal" data-delay="4">
+          <a href="#loja" class="btn btn--gold magnetic">Explorar a loja</a>
+          <a href="#club" class="btn btn--ghost">Conhecer o Santo Club</a>
+        </div>
+      </div>
+      <a href="#categorias" class="hero__scroll" aria-label="Rolar para baixo"><span></span></a>
+    </section>
+
+    <!-- ============ CATEGORIAS ============ -->
+    <section class="section" id="categorias">
+      <div class="container">
+        <div class="section__head reveal">
+          <p class="eyebrow">Para cada ocasião</p>
+          <h2 class="title">Categorias</h2>
+        </div>
+        <div class="cat-grid" id="categoryGrid"></div>
+      </div>
+    </section>
+
+    <!-- ============ DESTAQUES ============ -->
+    <section class="section section--sand" id="destaques">
+      <div class="container">
+        <div class="section__head section__head--row reveal">
+          <div>
+            <p class="eyebrow">Escolhidos pela curadoria</p>
+            <h2 class="title">Destaques</h2>
+          </div>
+          <div class="rail-nav">
+            <button class="round-btn" data-rail="prev" aria-label="Anterior">‹</button>
+            <button class="round-btn" data-rail="next" aria-label="Próximo">›</button>
+          </div>
+        </div>
+        <div class="rail" id="featuredRail"></div>
+      </div>
+    </section>
+
+    <!-- ============ EDITORIAL ============ -->
+    <section class="editorial">
+      <div class="editorial__img" data-parallax="0.12">
+        <img src="https://images.unsplash.com/photo-1512909006721-3d6018887383?w=1400&q=80&auto=format&fit=crop" alt="Mesa com presentes e decoração" data-fallback="kits" loading="lazy" />
+      </div>
+      <div class="editorial__text">
+        <p class="eyebrow reveal">O jeito Santo de presentear</p>
+        <h2 class="title reveal">Cada pedido sai daqui<br /><em>como um presente</em></h2>
+        <ul class="perks">
+          <li class="reveal" data-delay="1"><b>Embalagem artesanal</b><span>Caixa rígida, papel de seda e laço de cetim em todos os pedidos.</span></li>
+          <li class="reveal" data-delay="2"><b>Cartão escrito à mão</b><span>Deixe sua mensagem no checkout e nós escrevemos por você.</span></li>
+          <li class="reveal" data-delay="3"><b>Entrega acompanhada</b><span>Siga cada etapa do pedido, do pagamento até a porta de quem vai receber.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ LOJA ============ -->
+    <section class="section" id="loja">
+      <div class="container">
+        <div class="section__head reveal">
+          <p class="eyebrow">Todo o catálogo</p>
+          <h2 class="title">Loja</h2>
+        </div>
+        <div class="toolbar reveal">
+          <div class="chips" id="categoryChips"></div>
+          <div class="toolbar__right">
+            <label class="select">
+              <span>Preço</span>
+              <select id="priceFilter">
+                <option value="">Todos</option>
+                <option value="0-10000">Até R$ 100</option>
+                <option value="10000-30000">R$ 100 a R$ 300</option>
+                <option value="30000-">Acima de R$ 300</option>
+              </select>
+            </label>
+            <label class="select">
+              <span>Ordenar</span>
+              <select id="sortSelect">
+                <option value="relevance">Relevância</option>
+                <option value="popular">Mais vendidos</option>
+                <option value="newest">Novidades</option>
+                <option value="price_asc">Menor preço</option>
+                <option value="price_desc">Maior preço</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <p class="results-info" id="resultsInfo" aria-live="polite"></p>
+        <div class="grid" id="productGrid"></div>
+        <div class="load-more"><button class="btn btn--outline" id="loadMore" hidden>Ver mais produtos</button></div>
+      </div>
+    </section>
+
+    <!-- ============ SANTO CLUB ============ -->
+    <section class="club" id="club">
+      <div class="club__glow"></div>
+      <div class="container">
+        <div class="section__head section__head--light reveal">
+          <p class="eyebrow">Programa de fidelidade</p>
+          <h2 class="title">Santo <em>Club</em></h2>
+          <p class="lead">Cada compra vira pontos. Pontos viram desconto. E quanto mais você presenteia, mais o clube retribui.</p>
+        </div>
+
+        <div class="club__steps">
+          <div class="step reveal" data-delay="1"><span class="step__n">01</span><b>Crie sua conta</b><p>Ganhe <strong data-count="100">0</strong> pontos de boas-vindas na hora.</p></div>
+          <div class="step reveal" data-delay="2"><span class="step__n">02</span><b>Compre e acumule</b><p>Cada R$ 1 em produtos vale de 1 a 2 pontos, conforme seu nível.</p></div>
+          <div class="step reveal" data-delay="3"><span class="step__n">03</span><b>Resgate no checkout</b><p>100 pontos = R$ 5 de desconto, direto na sacola.</p></div>
+        </div>
+
+        <div class="tiers" id="tiers">
+          <article class="tier tier--bronze reveal" data-delay="1">
+            <header><span class="tier__gem"></span><h3>Bronze</h3><p>a partir de 0 pts</p></header>
+            <ul><li>1 ponto por real</li><li>Resgate a partir de 100 pts</li></ul>
+          </article>
+          <article class="tier tier--prata reveal" data-delay="2">
+            <header><span class="tier__gem"></span><h3>Prata</h3><p>a partir de 1.000 pts</p></header>
+            <ul><li>1,25 ponto por real</li><li>Resgate a partir de 100 pts</li></ul>
+          </article>
+          <article class="tier tier--ouro reveal" data-delay="3">
+            <header><span class="tier__gem"></span><h3>Ouro</h3><p>a partir de 3.000 pts</p></header>
+            <ul><li>1,5 ponto por real</li><li>Frete expresso com 50% off</li></ul>
+          </article>
+          <article class="tier tier--diamante reveal" data-delay="4">
+            <header><span class="tier__gem"></span><h3>Diamante</h3><p>a partir de 8.000 pts</p></header>
+            <ul><li>2 pontos por real</li><li>Frete grátis em qualquer modalidade</li></ul>
+          </article>
+        </div>
+
+        <div class="club__cta reveal" id="clubCta">
+          <button class="btn btn--gold magnetic" data-open-auth="register">Entrar para o clube</button>
+          <button class="btn btn--ghost-light" data-open-auth="login">Já sou membro</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__grid">
+      <div>
+        <a href="#top" class="brand brand--light"><img src="assets/logo.svg" alt="" width="30" height="30" /><span class="brand__name">Santo<em>Presentesc</em></span></a>
+        <p class="footer__about">Presentes com curadoria, embalagem artesanal e um clube que valoriza quem presenteia.</p>
+      </div>
+      <div><h4>Loja</h4><a href="#categorias">Categorias</a><a href="#destaques">Destaques</a><a href="#loja">Todos os produtos</a></div>
+      <div><h4>Conta</h4><a href="#" data-open-auth="login">Entrar</a><a href="#" data-open-auth="register">Criar conta</a><a href="#club">Santo Club</a></div>
+      <div><h4>Pagamento</h4><p class="footer__pay"><span>Pix</span><span>Cartão</span><span>Boleto</span></p></div>
+    </div>
+    <div class="container footer__bottom"><span>© <span id="year"></span> SantoPresentesc. Todos os direitos reservados.</span></div>
+  </footer>
+
+  <button class="to-top" id="toTop" aria-label="Voltar ao topo">↑</button>
+
+  <!-- ============ CAMADAS (drawers / modais) ============ -->
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="drawer" id="cartDrawer" aria-label="Sacola" aria-hidden="true">
+    <header class="drawer__head"><h3>Sua sacola</h3><button class="close" data-close aria-label="Fechar">✕</button></header>
+    <div class="drawer__body" id="cartBody"></div>
+    <footer class="drawer__foot" id="cartFoot"></footer>
+  </aside>
+
+  <aside class="drawer" id="favDrawer" aria-label="Favoritos" aria-hidden="true">
+    <header class="drawer__head"><h3>Favoritos</h3><button class="close" data-close aria-label="Fechar">✕</button></header>
+    <div class="drawer__body" id="favBody"></div>
+  </aside>
+
+  <aside class="drawer drawer--wide" id="accountDrawer" aria-label="Minha conta" aria-hidden="true">
+    <header class="drawer__head"><h3>Minha conta</h3><button class="close" data-close aria-label="Fechar">✕</button></header>
+    <div class="drawer__body" id="accountBody"></div>
+  </aside>
+
+  <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-label="Entrar ou criar conta">
+    <div class="modal__card modal__card--auth">
+      <button class="close" data-close aria-label="Fechar">✕</button>
+      <div class="auth__side">
+        <img src="https://images.unsplash.com/photo-1607344645866-009c320b63e0?w=900&q=80&auto=format&fit=crop" alt="" data-fallback="kits" />
+        <div class="auth__side-txt"><p class="eyebrow">Santo Club</p><h3>Ganhe <em>100 pontos</em> ao criar sua conta</h3></div>
+      </div>
+      <div class="auth__main">
+        <div class="tabs" role="tablist">
+          <button class="tab is-active" data-tab="login" role="tab">Entrar</button>
+          <button class="tab" data-tab="register" role="tab">Criar conta</button>
+          <span class="tabs__ink"></span>
+        </div>
+        <form class="form is-active" id="loginForm" data-pane="login" novalidate>
+          <label class="field"><input type="email" name="email" required placeholder=" " autocomplete="email" /><span>E-mail</span></label>
+          <label class="field"><input type="password" name="password" required placeholder=" " autocomplete="current-password" /><span>Senha</span><button type="button" class="field__eye" aria-label="Mostrar senha">👁</button></label>
+          <p class="form__error" role="alert"></p>
+          <button class="btn btn--wine btn--block" type="submit"><span>Entrar</span></button>
+        </form>
+        <form class="form" id="registerForm" data-pane="register" novalidate>
+          <label class="field"><input type="text" name="name" required minlength="2" placeholder=" " autocomplete="name" /><span>Nome completo</span></label>
+          <label class="field"><input type="email" name="email" required placeholder=" " autocomplete="email" /><span>E-mail</span></label>
+          <label class="field"><input type="tel" name="phone" placeholder=" " autocomplete="tel" /><span>Celular (opcional)</span></label>
+          <label class="field"><input type="password" name="password" required minlength="8" placeholder=" " autocomplete="new-password" /><span>Senha (mín. 8, letras e números)</span><button type="button" class="field__eye" aria-label="Mostrar senha">👁</button></label>
+          <div class="strength" id="strength"><i></i><i></i><i></i><i></i><small></small></div>
+          <p class="form__error" role="alert"></p>
+          <button class="btn btn--wine btn--block" type="submit"><span>Criar conta e ganhar 100 pontos</span></button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="productModal" role="dialog" aria-modal="true" aria-label="Detalhes do produto">
+    <div class="modal__card modal__card--product" id="productModalBody"></div>
+  </div>
+
+  <div class="modal" id="checkoutModal" role="dialog" aria-modal="true" aria-label="Finalizar compra">
+    <div class="modal__card modal__card--checkout" id="checkoutBody"></div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

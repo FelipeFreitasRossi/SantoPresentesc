@@ -1,0 +1,49 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api.routes import account, admin, auth, catalog
+from app.core.config import settings
+from app.core.database import close_client, create_indexes
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("santo")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    if settings.jwt_secret == "dev-only-change-me":
+        log.warning("JWT_SECRET padrão em uso — defina um valor no .env antes de publicar")
+    await create_indexes()
+    yield
+    await close_client()
+
+
+app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan,
+              description="API da SantoPresentesc (moda católica): catálogo, contas, favoritos, pedidos e Santo Club.")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_list,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+@app.exception_handler(Exception)
+async def unhandled(request: Request, exc: Exception):
+    log.exception("Erro não tratado em %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Erro interno. Tente novamente em instantes."})
+
+
+@app.get("/api/health", tags=["infra"])
+async def health():
+    return {"status": "ok"}
+
+
+for r in (auth.router, catalog.router, account.router, admin.router):
+    app.include_router(r, prefix="/api")
