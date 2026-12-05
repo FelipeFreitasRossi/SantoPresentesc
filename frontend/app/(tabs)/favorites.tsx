@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BackButton } from "@/components/BackButton";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
 import { Button, EmptyState } from "@/components/ui";
@@ -28,6 +29,7 @@ export default function FavoritesScreen() {
       contentContainerStyle={{ paddingBottom: 30, rowGap: 26, flexGrow: 1 }}
       ListHeaderComponent={
         <View style={{ paddingTop: insets.top + 14, paddingHorizontal: 20, marginBottom: 14 }}>
+          <BackButton style={{ marginBottom: 10 }} />
           <Text style={styles.eyebrow}>SUA LISTA</Text>
           <Text style={styles.title}>Favoritos</Text>
           {!user && items.length > 0 && (

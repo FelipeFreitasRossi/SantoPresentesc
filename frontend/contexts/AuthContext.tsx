@@ -51,6 +51,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // Este celular para de receber as notificações desta conta
+    try {
+      const { currentPushToken } = await import("@/services/push");
+      const token = await currentPushToken();
+      if (token) await api.setPush({ enabled: false, token });
+    } catch {
+      /* sem conexão: o servidor remove o token quando outra conta usar este celular */
+    }
     await tokenStore.set(null);
     setUser(null);
   }, []);

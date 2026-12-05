@@ -64,6 +64,7 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
   background: var(--night); color: var(--on-dark);
   display: flex; flex-direction: column; padding: 22px 14px 16px;
   border-right: 1px solid rgba(217, 200, 164, 0.12);
+  overflow-y: auto;
 }
 .side-brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 22px; border-bottom: 1px solid rgba(217, 200, 164, 0.14); }
 .side-brand img { height: 52px; width: auto; }
@@ -353,3 +354,22 @@ td > .tag-gold:first-child { margin-left: 0; }
   .login-art img { height: 140px; }
   .login-art p { font-size: 17px; }
 }
+
+/* ---------- Tempo real ---------- */
+.nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; animation: pop 0.25s ease; }
+.live-box { padding: 12px; border-radius: 12px; background: rgba(245, 240, 228, 0.05); border: 1px solid rgba(217, 200, 164, 0.14); display: flex; flex-direction: column; gap: 10px; }
+.live-status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: rgba(245, 240, 228, 0.75); }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #c9a24a; flex-shrink: 0; }
+.live-status.online .live-dot { background: #5fbf7f; box-shadow: 0 0 0 0 rgba(95, 191, 127, 0.6); animation: live 2s infinite; }
+.live-status.offline .live-dot { background: #e0645c; }
+@keyframes live { 70% { box-shadow: 0 0 0 7px rgba(95, 191, 127, 0); } 100% { box-shadow: 0 0 0 0 rgba(95, 191, 127, 0); } }
+.live-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: rgba(245, 240, 228, 0.75); }
+.switch-sm { width: 36px; height: 21px; }
+.switch-sm span { width: 15px; height: 15px; }
+.switch-sm.on span { transform: translateX(15px); }
+.side .switch { background: rgba(245, 240, 228, 0.2); }
+.side .switch.on { background: var(--gold); }
+.live-link { background: none; border: 0; padding: 0; text-align: left; color: var(--gold2); font-weight: 700; font-size: 12.5px; text-decoration: underline; }
+.live-hint { font-size: 11.5px; color: rgba(245, 240, 228, 0.5); line-height: 1.4; }
+.row-new td { animation: row-new 8s ease-out; }
+@keyframes row-new { 0%, 30% { background: rgba(168, 132, 79, 0.22); } 100% { background: transparent; } }

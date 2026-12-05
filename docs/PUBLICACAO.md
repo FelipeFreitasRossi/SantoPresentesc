@@ -32,15 +32,15 @@ Siga na ordem. Cada etapa diz o que você precisa criar e qual variável preench
 ## 3. Pagamentos (Mercado Pago — dentro do app)
 O cliente paga sem sair do app: **Pix** (QR Code + copia e cola) e **cartão de crédito** (formulário próprio, até `MAX_INSTALLMENTS` parcelas). O Mercado Pago continua processando por trás — é ele que fala com os bancos —, mas o cliente não é mais levado para a página dele.
 
-1. Acesse <https://www.mercadopago.com.br/developers> → **Suas integrações → Criar aplicação** (produto: **Checkout Transparente / Pagamentos online**).
+1. Acesse <https://www.mercadopago.com.br/developers> → **Suas integrações → Criar aplicação** (solução: **Checkout Transparente**, tipo de API: **API de Orders**).
 2. Em **Credenciais**, copie:
    - **Access Token** → `MERCADOPAGO_ACCESS_TOKEN` (secreto, só no servidor);
    - **Public Key** → `MERCADOPAGO_PUBLIC_KEY` (o app usa para proteger os dados do cartão; sem ela, só o Pix aparece).
-3. **Testes:** use as credenciais de teste e os cartões de teste do Mercado Pago (nome do titular `APRO` = aprovado, `OTHE` = recusado).
-4. **Produção:** troque pelas credenciais de produção. Para receber Pix, a conta do Mercado Pago precisa ter uma **chave Pix cadastrada**.
+3. **Testes:** use as credenciais de **Testes → Credenciais de teste** (também começam com `APP_USR`), deixe `MERCADOPAGO_TEST_MODE=true` e use os cartões de teste do Mercado Pago (nome do titular `APRO` = aprovado, `OTHE` = recusado).
+4. **Produção:** troque pelas credenciais de produção e mude `MERCADOPAGO_TEST_MODE=false`. Para receber Pix, a conta do Mercado Pago precisa ter uma **chave Pix cadastrada**.
 5. **Webhook:** em **Webhooks → Configurar notificações**:
    - URL: `https://SEU-ENDERECO/api/payments/webhook`
-   - evento: **Pagamentos**
+   - evento: **Order (Mercado Pago)**
    - copie a **assinatura secreta** para `MERCADOPAGO_WEBHOOK_SECRET`
 6. Segurança: o número do cartão vai do aparelho direto ao Mercado Pago e volta como um token de uso único. O servidor só recebe o token; nada do cartão é salvo. Cada pedido aceita até `MAX_CARD_ATTEMPTS` tentativas de cartão.
 
@@ -103,6 +103,13 @@ Abra `frontend/constants/legal.ts` e substitua tudo o que está entre **[COLCHET
    eas submit -p ios
    ```
 6. As lojas pedem: política de privacidade publicada num link público (você pode publicar o texto de `legal.ts` no site), ícone (já em `assets/icon.png`), capturas de tela e descrição.
+
+### Notificações no celular (pedidos)
+O cliente ativa em **Perfil → Meus dados → Notificações dos pedidos** e passa a receber aviso de pagamento aprovado, envio (com rastreio), saiu para entrega e entregue — mesmo com o app fechado. Requisitos:
+1. `npx eas init` dentro de `frontend` (grava o `projectId` no `app.json`; sem ele o botão avisa que falta configurar).
+2. **Android:** crie um projeto no Firebase, gere a chave de conta de serviço (FCM v1) e envie para o Expo em `eas credentials` → Android → *Push Notifications (FCM V1)*.
+3. **iOS:** o `eas build` cria a chave de push da Apple automaticamente.
+4. Teste num app instalado (`eas build --profile preview --platform android` gera um APK). **No Expo Go as notificações não funcionam** (limitação do Expo desde o SDK 53); lá o botão explica isso.
 
 ## 8. Site (versão web, opcional)
 ```

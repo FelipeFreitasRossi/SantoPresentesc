@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BackButton } from "@/components/BackButton";
 import { Icon } from "@/components/Icon";
 import { Totals } from "@/components/Totals";
 import { Button, EmptyState, QtyStepper, Skeleton, SmartImage } from "@/components/ui";
@@ -133,6 +134,7 @@ export default function CartScreen() {
 function Header({ count }: { count?: number }) {
   return (
     <View style={{ paddingHorizontal: 20, marginBottom: 8 }}>
+      <BackButton style={{ marginBottom: 10 }} />
       <Text style={styles.eyebrow}>{count ? `${count} ${count === 1 ? "PEÇA" : "PEÇAS"}` : "SACOLA"}</Text>
       <Text style={styles.title}>Sua sacola</Text>
     </View>

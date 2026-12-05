@@ -5,6 +5,7 @@ import { SalesChart } from "../components/SalesChart";
 import { Button, Card, Empty, ErrorBox, Loading, PageHead } from "../components/ui";
 import { api, imageUrl } from "../lib/api";
 import { money, num } from "../lib/format";
+import { useLiveReload } from "../lib/realtime";
 import { Link, navigate } from "../lib/router";
 import type { Dashboard as D } from "../lib/types";
 
@@ -27,6 +28,7 @@ export default function Dashboard() {
   useEffect(() => {
     load();
   }, [load]);
+  useLiveReload(load); // números atualizam sozinhos a cada pedido
 
   return (
     <>

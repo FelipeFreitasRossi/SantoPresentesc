@@ -4,6 +4,7 @@ import { Icon } from "../components/Icon";
 import { Button, Card, Empty, ErrorBox, Loading, PageHead, StatusPill } from "../components/ui";
 import { api } from "../lib/api";
 import { dateTime, money } from "../lib/format";
+import { useLiveReload, useRealtime } from "../lib/realtime";
 import { navigate, useLocation } from "../lib/router";
 import type { Order } from "../lib/types";
 
@@ -41,6 +42,29 @@ export default function Orders() {
     setItems(null);
     load();
   }, [load]);
+
+  // Tempo real: a lista se atualiza sozinha e os pedidos novos piscam por alguns segundos
+  const { subscribe, clearUnseen } = useRealtime();
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    clearUnseen();
+  }, [clearUnseen, items]);
+  useEffect(
+    () =>
+      subscribe((m) => {
+        if (m.type !== "order" || m.event !== "paid") return;
+        const id = m.order.id;
+        setTimeout(clearUnseen, 0); // já está vendo a lista: não precisa do contador
+        setFresh((s) => new Set(s).add(id));
+        setTimeout(() => setFresh((s) => {
+          const n = new Set(s);
+          n.delete(id);
+          return n;
+        }), 8000);
+      }),
+    [subscribe, clearUnseen],
+  );
+  useLiveReload(load);
 
   const setStatus = (s: string) => navigate(s ? `/pedidos?status=${s}` : "/pedidos", { replace: true });
 
@@ -108,7 +132,7 @@ export default function Orders() {
               </thead>
               <tbody>
                 {items.map((o) => (
-                  <tr key={o.id} className="row-link" onClick={() => navigate(`/pedidos/${o.id}`)}>
+                  <tr key={o.id} className={`row-link${fresh.has(o.id) ? " row-new" : ""}`} onClick={() => navigate(`/pedidos/${o.id}`)}>
                     <td className="strong">
                       {o.number}
                       {o.redeem_points > 0 && (

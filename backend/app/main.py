@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import account, admin, auth, catalog, public
+from app.api.routes import account, admin, auth, catalog, public, realtime
 from app.core.config import settings
 from app.core.database import close_client, create_indexes, get_db
 from app.services import email, orders, payments
@@ -20,6 +20,9 @@ async def lifespan(_: FastAPI):
     if settings.jwt_secret == "dev-only-change-me":
         log.warning("JWT_SECRET padrão em uso — defina um valor no .env antes de publicar")
     await create_indexes()
+    cfg = payments.public_config()
+    log.info("Pagamento no app: Pix %s · cartão %s%s", "ATIVO" if cfg["pix_enabled"] else "desativado",
+             "ATIVO" if cfg["card_enabled"] else "desativado", " (modo de teste)" if cfg["test_mode"] else "")
     if not payments.enabled():
         log.warning("Mercado Pago não configurado: pedidos ficam aguardando aprovação manual no painel")
     elif not settings.mercadopago_public_key:
@@ -67,5 +70,5 @@ async def health():
     return {"status": "ok"}
 
 
-for r in (auth.router, catalog.router, account.router, admin.router, public.router):
+for r in (auth.router, catalog.router, account.router, admin.router, public.router, realtime.router):
     app.include_router(r, prefix="/api")

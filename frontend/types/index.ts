@@ -60,6 +60,8 @@ export interface User {
   /** CPF completo (só do próprio usuário), para preencher o titular do cartão */
   cpf_number?: string | null;
   has_cpf: boolean;
+  /** Notificações de pedido ativas em algum celular */
+  notify_orders?: boolean;
   /** "receita" = conferido na Receita Federal; "digitos" = só dígitos verificadores */
   cpf_verified_by?: "receita" | "digitos" | null;
   loyalty: LoyaltySummary;

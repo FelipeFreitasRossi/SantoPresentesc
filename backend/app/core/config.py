@@ -1,10 +1,15 @@
+from pathlib import Path
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # Lê backend/.env de onde quer que o servidor seja iniciado; "utf-8-sig" aceita arquivos salvos no Bloco de Notas (com BOM)
+    model_config = SettingsConfigDict(env_file=(".env", str(_ENV_FILE)), env_file_encoding="utf-8-sig", extra="ignore")
 
     app_name: str = "SantoPresentesc API"
     # Endereço público da API (ex.: https://api.santopresentesc.com.br). Usado no retorno do pagamento e no webhook.
@@ -44,10 +49,14 @@ class Settings(BaseSettings):
     mercadopago_access_token: str = ""  # secreto: só no servidor
     mercadopago_public_key: str = ""  # público: o app usa para proteger os dados do cartão (tokenização)
     mercadopago_webhook_secret: str = ""
+    mercadopago_test_mode: bool = False  # true enquanto usar as credenciais de teste (mostra o aviso no app)
     store_statement_descriptor: str = "SANTOPRESENTE"
     max_installments: int = 6
     pix_expiration_minutes: int = 30
     max_card_attempts: int = 5  # por pedido (evita teste de cartões roubados)
+
+    # Notificações push (Expo). Opcional: só se ativar "Enhanced security" no painel do Expo.
+    expo_access_token: str = ""
 
     # Verificação de CPF na Receita Federal (API Consulta CPF do Serpro — serviço pago por consulta).
     # Sem chaves, o CPF é validado pelos dígitos verificadores e cada CPF só pode ter uma conta.

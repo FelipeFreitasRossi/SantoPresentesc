@@ -162,7 +162,7 @@ export default function CheckoutScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
-        <Pressable onPress={() => router.back()} style={styles.back} hitSlop={8} accessibilityLabel="Voltar">
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/cart"))} style={styles.back} hitSlop={8} accessibilityLabel="Voltar">
           <Icon name="chevron-left" size={22} />
         </Pressable>
         <View style={styles.steps}>

@@ -5,7 +5,7 @@ import { colors } from "@/constants/theme";
 export type IconName =
   | "home" | "grid" | "heart" | "bag" | "user" | "search" | "check" | "close" | "chevron-right" | "chevron-left"
   | "plus" | "minus" | "truck" | "gift" | "star" | "trash" | "filter"
-  | "instagram" | "mail" | "whatsapp" | "arrow-up" | "lock" | "pix" | "card" | "refresh" | "copy" | "clock";
+  | "instagram" | "mail" | "whatsapp" | "arrow-up" | "lock" | "pix" | "card" | "refresh" | "copy" | "clock" | "bell";
 
 interface Props {
   name: IconName;
@@ -99,6 +99,12 @@ export function Icon({ name, size = 22, color = colors.ink, fill = "none", strok
         <>
           <Path {...p} d="M3.5 6.5h17v11h-17z" />
           <Path {...p} d="M3.5 10h17M7 14.5h3" />
+        </>
+      )}
+      {name === "bell" && (
+        <>
+          <Path {...p} d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" />
+          <Path {...p} d="M10 20.5a2 2 0 0 0 4 0" />
         </>
       )}
       {name === "copy" && (

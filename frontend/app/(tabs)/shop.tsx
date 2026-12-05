@@ -6,6 +6,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BackButton } from "@/components/BackButton";
 import { Icon } from "@/components/Icon";
 import { ProductCard } from "@/components/ProductCard";
 import { Button, Chip, EmptyState, Skeleton } from "@/components/ui";
@@ -124,6 +125,7 @@ export default function ShopScreen() {
   const header = (
     <View>
       <View style={[styles.head, { paddingTop: insets.top + 14 }]}>
+        <BackButton style={{ marginBottom: 10 }} />
         <Text style={styles.eyebrow}>TODO O CATÁLOGO</Text>
         <Text style={styles.title}>Loja</Text>
         <View style={styles.searchRow}>

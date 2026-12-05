@@ -100,6 +100,7 @@ export const api = {
     request<{ token: string; user: User }>("POST", "/auth/login", data, false),
   me: () => request<User>("GET", "/auth/me"),
   updateMe: (data: { name?: string; phone?: string | null }) => request<User>("PATCH", "/auth/me", data),
+  setPush: (data: { enabled: boolean; token?: string | null; platform?: "ios" | "android" | null }) => request<User>("PUT", "/auth/notifications", data),
   setCpf: (data: { cpf: string; birth_date: string; name?: string }) => request<User>("PUT", "/auth/cpf", data),
 
   favorites: () => request<{ product_ids: string[]; products: Product[] }>("GET", "/favorites"),

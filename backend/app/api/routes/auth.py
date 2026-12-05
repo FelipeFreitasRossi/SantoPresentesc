@@ -13,7 +13,7 @@ from app.api.deps import current_user, db_dep
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.core.utils import now, serialize
-from app.schemas import ChangePasswordIn, CpfIn, ForgotPasswordIn, LoginIn, ProfileUpdateIn, RegisterIn, ResetPasswordIn
+from app.schemas import ChangePasswordIn, CpfIn, PushSettingsIn, ForgotPasswordIn, LoginIn, ProfileUpdateIn, RegisterIn, ResetPasswordIn
 from app.services import cpf as cpf_service
 from app.services import email, loyalty
 
@@ -31,6 +31,7 @@ def public_user(user: dict) -> dict:
         "cpf_number": user.get("cpf"),  # só volta para o próprio dono da conta (preenche o CPF do titular no cartão)
         "has_cpf": bool(user.get("cpf")),
         "cpf_verified_by": user.get("cpf_verified_by"),
+        "notify_orders": bool(user.get("notify_orders") and user.get("push_tokens")),
         "created_at": serialize(user.get("created_at")),
         "loyalty": loyalty.loyalty_summary(user),
     }
@@ -134,6 +135,29 @@ async def update_me(data: ProfileUpdateIn, user: dict = Depends(current_user), d
     changes = data.model_dump(exclude_none=True)
     if changes:
         await db.users.update_one({"_id": user["_id"]}, {"$set": changes})
+    return public_user(await db.users.find_one({"_id": user["_id"]}))
+
+
+@router.put("/notifications")
+async def push_settings(data: PushSettingsIn, user: dict = Depends(current_user), db: AsyncDatabase = Depends(db_dep)):
+    """Liga: guarda o token deste celular. Desliga: remove o token deste celular (ou todos, sem token)."""
+    if data.enabled:
+        if not data.token:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Não foi possível identificar este celular para notificações")
+        await db.users.update_one({"_id": user["_id"]}, {"$pull": {"push_tokens": {"token": data.token}}})
+        await db.users.update_one({"_id": user["_id"]}, {
+            "$set": {"notify_orders": True},
+            "$push": {"push_tokens": {"$each": [{"token": data.token, "platform": data.platform, "at": now()}], "$slice": -10}},
+        })
+        # o mesmo celular não pode avisar duas contas (troca de conta no aparelho)
+        await db.users.update_many({"_id": {"$ne": user["_id"]}}, {"$pull": {"push_tokens": {"token": data.token}}})
+    elif data.token:
+        await db.users.update_one({"_id": user["_id"]}, {"$pull": {"push_tokens": {"token": data.token}}})
+        fresh = await db.users.find_one({"_id": user["_id"]}, {"push_tokens": 1})
+        if not (fresh or {}).get("push_tokens"):
+            await db.users.update_one({"_id": user["_id"]}, {"$set": {"notify_orders": False}})
+    else:
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {"notify_orders": False, "push_tokens": []}})
     return public_user(await db.users.find_one({"_id": user["_id"]}))
 
 

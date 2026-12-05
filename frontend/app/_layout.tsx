@@ -18,6 +18,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CartProvider, useCart } from "@/contexts/CartContext";
 import { FavoritesProvider } from "@/contexts/FavoritesContext";
 import { FxProvider } from "@/contexts/FxContext";
+import { RealtimeProvider } from "@/contexts/RealtimeContext";
 import { markBooted } from "@/services/boot";
 import { getCategories } from "@/services/cache";
 
@@ -46,6 +47,7 @@ export default function RootLayout() {
         <FavoritesProvider>
           <CartProvider>
             <FxProvider>
+             <RealtimeProvider>
               <StatusBar style="dark" />
               <View style={{ flex: 1, backgroundColor: colors.cream }}>
                 {fontsReady && (
@@ -68,6 +70,7 @@ export default function RootLayout() {
                 )}
                 <Boot fontsReady={fontsReady} />
               </View>
+             </RealtimeProvider>
             </FxProvider>
           </CartProvider>
         </FavoritesProvider>

@@ -16,7 +16,7 @@ from pymongo.errors import DuplicateKeyError
 from app.core.config import settings
 from app.core.utils import now
 from app.schemas import OrderIn
-from app.services import loyalty, pricing, stock
+from app.services import loyalty, pricing, realtime, stock
 
 log = logging.getLogger("santo.orders")
 
@@ -122,6 +122,7 @@ async def create_order(db: AsyncDatabase, data: OrderIn, user: dict) -> dict:
             await _release_coupon(db, order_id, quote["_coupon_id"])
         raise
 
+    realtime.order_changed(db, order_id, "created")  # sininho no painel
     if order["total_cents"] == 0:
         # Nada a pagar em dinheiro (ex.: resgate com frete grátis): o pedido já segue para preparação
         return await approve_payment(db, order_id, "pontos")
@@ -152,6 +153,7 @@ async def approve_payment(db: AsyncDatabase, order_id: ObjectId, source: str, pa
                                          {"$set": {"points_credited": True, "points_earned": pts}})
         if res.modified_count == 1:
             await loyalty.grant(db, user["_id"], pts, "earn", f"Compra {order['number']}", order_id)
+    realtime.order_changed(db, order_id, "paid")
     return await db.orders.find_one({"_id": order_id})
 
 
@@ -173,6 +175,7 @@ async def set_status(db: AsyncDatabase, order_id: ObjectId, new_status: str, tra
         changes["tracking_code"] = tracking_code.strip()
     await db.orders.update_one({"_id": order_id},
                                {"$set": changes, "$push": {"timeline": {"status": new_status, "at": ts}}})
+    realtime.order_changed(db, order_id, "status")
     return await db.orders.find_one({"_id": order_id})
 
 
@@ -192,6 +195,7 @@ async def cancel_order(db: AsyncDatabase, order_id: ObjectId, user_id: ObjectId 
     await _release_stock(db, order["items"])
     await loyalty.refund_redeem(db, order["user_id"], order.get("redeem_points", 0), order_id)  # devolve pontos de resgates
     await _release_coupon(db, order_id, order.get("coupon_id"))  # cancelado: a pessoa pode usar o cupom de novo
+    realtime.order_changed(db, order_id, "cancelled")
     return order
 
 
@@ -218,7 +222,7 @@ async def expire_unpaid(db: AsyncDatabase) -> int:
 
 
 def public_order(order: dict) -> dict:
-    o = {k: v for k, v in order.items() if k not in ("coupon_id", "mp_preference_id", "card_attempts", "pix_attempts")}
+    o = {k: v for k, v in order.items() if k not in ("coupon_id", "mp_preference_id", "mp_orders", "card_attempts", "pix_attempts", "last_card_status")}
     if o.get("pix") and order.get("payment_status") != "pendente":
         o["pix"] = None  # QR Code só interessa enquanto o pedido espera pagamento
     o["status_label"] = STATUS_LABEL.get(order["status"], order["status"])

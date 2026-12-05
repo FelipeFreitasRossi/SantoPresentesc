@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Icon } from "@/components/Icon";
+import { BackButton } from "@/components/BackButton";
 import { BrandLogo } from "@/components/Logo";
 import { Button, Field } from "@/components/ui";
 import { colors, fonts } from "@/constants/theme";
@@ -101,9 +101,7 @@ export default function AuthScreen() {
         <View style={[styles.hero, { paddingTop: Platform.OS === "ios" ? 26 : insets.top + 20 }]}>
           <LinearGradient colors={[colors.night2, colors.night]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           <View style={styles.heroMark} pointerEvents="none"><BrandLogo height={140} variant="light" /></View>
-          <Pressable onPress={close} style={styles.close} hitSlop={10} accessibilityLabel="Fechar">
-            <Icon name="close" size={20} color={colors.cream} />
-          </Pressable>
+          <BackButton light onPress={close} style={{ marginBottom: 20 }} />
           <Text style={styles.eyebrow}>SANTO CLUB</Text>
           <Text style={styles.heroTitle}>
             Ganhe <Text style={styles.heroEm}>100 pontos</Text>{"\n"}ao criar sua conta
@@ -194,7 +192,6 @@ const styles = StyleSheet.create({
   cpfNote: { fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.muted, marginTop: -4 },
   hero: { paddingHorizontal: 24, paddingBottom: 30, overflow: "hidden", minHeight: 250 },
   heroMark: { position: "absolute", right: 24, bottom: 22 },
-  close: { alignSelf: "flex-start", width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center", marginBottom: 20 },
   eyebrow: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 3, color: colors.gold2 },
   heroTitle: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, color: colors.onDark, marginTop: 6, maxWidth: "62%" },
   heroEm: { fontFamily: fonts.displayItalic, color: colors.gold2 },

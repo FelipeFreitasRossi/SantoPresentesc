@@ -12,11 +12,15 @@
       "bundleIdentifier": "br.com.santopresentesc.app"
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "package": "br.com.santopresentesc.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#F5F5EF"
-      }
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -34,8 +38,25 @@
           "image": "./assets/logo.png",
           "imageWidth": 120
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#8F3013"
+        }
       ]
     ],
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "f4f1efe4-d92c-4640-89df-73c51ee697b9"
+      }
+    },
+    "owner": "dilei"
   }
 }

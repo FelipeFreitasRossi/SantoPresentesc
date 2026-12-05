@@ -98,7 +98,7 @@ python -m scripts.create_admin admin@santopresentesc.com.br "Seu Nome" 'SenhaFor
 | Favoritos de visitante passam para a conta ao entrar | `contexts/FavoritesContext.tsx` |
 | **Estoque por tamanho**: tamanhos esgotados aparecem riscados e a sacola respeita o estoque de cada tamanho | `app/product/[slug].tsx`, `backend/app/services/stock.py` |
 | **Frete por CEP** (Melhor Envio, ou tabela fixa sem token) com frete grátis acima de R$ 299 | `app/checkout.tsx`, `backend/app/services/shipping.py` |
-| **Pagamento dentro do app** (Mercado Pago transparente): Pix com QR Code e copia e cola; cartão de crédito em até 6x com formulário próprio. Sem boleto e sem sair do app | `app/order-success.tsx`, `components/payment/`, `backend/app/services/payments.py` |
+| **Pagamento dentro do app** (Mercado Pago Checkout Transparente, API de Orders): Pix com QR Code e copia e cola; cartão de crédito em até 6x com formulário próprio. Sem boleto e sem sair do app | `app/order-success.tsx`, `components/payment/`, `backend/app/services/payments.py` |
 | **CPF verificado** no cadastro (dígitos, 1 conta por CPF e, com Serpro, consulta na Receita) | `app/auth.tsx`, `backend/app/services/cpf.py` |
 | **Cupom: 1 uso por pessoa** (por conta e por CPF; pedido cancelado libera) | `backend/app/services/pricing.py`, `orders.py` |
 | **Esqueci minha senha**: código de 6 dígitos por e-mail | `app/forgot-password.tsx` |

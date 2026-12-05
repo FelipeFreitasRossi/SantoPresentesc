@@ -2,6 +2,7 @@ import { Layout } from "./components/Layout";
 import { Button, Loading } from "./components/ui";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { FeedbackProvider } from "./lib/feedback";
+import { RealtimeProvider } from "./lib/realtime";
 import { match, navigate, RouterProvider, useLocation } from "./lib/router";
 import Categories from "./pages/Categories";
 import Coupons from "./pages/Coupons";
@@ -57,7 +58,9 @@ export default function App() {
     <RouterProvider>
       <FeedbackProvider>
         <AuthProvider>
-          <Gate />
+          <RealtimeProvider>
+            <Gate />
+          </RealtimeProvider>
         </AuthProvider>
       </FeedbackProvider>
     </RouterProvider>

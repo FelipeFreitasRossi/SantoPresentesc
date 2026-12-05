@@ -64,6 +64,20 @@ class ProfileUpdateIn(BaseModel):
     phone: str | None = Field(default=None, max_length=20)
 
 
+class PushSettingsIn(BaseModel):
+    """Ativa/desativa as notificações de pedido neste celular."""
+    enabled: bool
+    token: str | None = Field(default=None, max_length=200)  # ExponentPushToken[...]
+    platform: Literal["ios", "android"] | None = None
+
+    @field_validator("token")
+    @classmethod
+    def expo_token(cls, v: str | None) -> str | None:
+        if v and not (v.startswith("ExponentPushToken[") or v.startswith("ExpoPushToken[")):
+            raise ValueError("Token de notificação inválido")
+        return v
+
+
 class ChangePasswordIn(BaseModel):
     current_password: str
     new_password: str = Field(min_length=8, max_length=128)

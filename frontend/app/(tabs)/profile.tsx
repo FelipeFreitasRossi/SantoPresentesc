@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Easing, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BackButton } from "@/components/BackButton";
 import { Icon } from "@/components/Icon";
 import { MemberCard } from "@/components/MemberCard";
 import { OrderTimeline } from "@/components/OrderTimeline";
@@ -10,6 +11,8 @@ import { Button, EmptyState, Field, SmartImage } from "@/components/ui";
 import { colors, fonts, radius } from "@/constants/theme";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFx } from "@/contexts/FxContext";
+import { useOrderUpdates } from "@/contexts/RealtimeContext";
+import { currentPushToken, pushSupportMessage, registerForPush } from "@/services/push";
 import { api } from "@/services/api";
 import { confirmAction } from "@/services/confirm";
 import { money, num, shortDate } from "@/services/format";
@@ -54,6 +57,7 @@ export default function ProfileScreen() {
       contentContainerStyle={[styles.wrap, { paddingTop: insets.top + 14 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
     >
+      <BackButton style={{ marginBottom: 10 }} />
       <Text style={styles.eyebrow}>MINHA CONTA</Text>
       <Text style={styles.title}>Olá, {user.name.split(" ")[0]}</Text>
       {user.role === "admin" && (
@@ -103,6 +107,7 @@ function GuestProfile() {
   const { width } = useWindowDimensions();
   return (
     <ScrollView style={{ backgroundColor: colors.cream }} contentContainerStyle={[styles.wrap, { paddingTop: insets.top + 14 }]}>
+      <BackButton style={{ marginBottom: 10 }} />
       <Text style={styles.eyebrow}>MINHA CONTA</Text>
       <Text style={styles.title}>Santo Club</Text>
       <Text style={styles.guestLead}>
@@ -148,6 +153,19 @@ function OrdersTab() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // A loja mudou um pedido (pagamento, envio, entrega…): a lista se atualiza sozinha
+  useOrderUpdates((m) => {
+    if (m.type === "resync") return load();
+    setOrders((list) => {
+      if (!list) return list;
+      const i = list.findIndex((x) => x.id === m.order.id);
+      if (i < 0) return [m.order, ...list];
+      const next = [...list];
+      next[i] = { ...next[i], ...m.order };
+      return next;
+    });
+  });
 
   const cancel = async (o: Order) => {
     const ok = await confirmAction("Cancelar pedido?", "O estoque, o cupom e os pontos usados serão devolvidos.", "Cancelar pedido");
@@ -257,6 +275,63 @@ function PointsTab() {
   );
 }
 
+/* ---------- Notificações ---------- */
+function NotificationsCard() {
+  const { user, refresh } = useAuth();
+  const fx = useFx();
+  const [busy, setBusy] = useState(false);
+  const on = !!user?.notify_orders;
+  const unsupported = pushSupportMessage();
+
+  const toggle = async () => {
+    if (busy) return;
+    haptic.select();
+    setBusy(true);
+    try {
+      if (!on) {
+        const { token, platform } = await registerForPush();
+        await api.setPush({ enabled: true, token, platform });
+        fx.toast("Pronto! Você vai receber os avisos dos seus pedidos.");
+      } else {
+        const token = await currentPushToken();
+        await api.setPush({ enabled: false, token });
+        fx.toast("Notificações desativadas neste celular");
+      }
+      await refresh();
+    } catch (e: any) {
+      fx.toast(e?.message ?? "Não foi possível alterar as notificações", { type: "err" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.notifCard}>
+      <View style={styles.notifIcon}><Icon name="bell" size={20} color={colors.primary} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.notifT}>Notificações dos pedidos</Text>
+        <Text style={styles.notifD}>
+          {unsupported ?? "Aviso no celular quando o pagamento for aprovado, o pedido for enviado e entregue — mesmo com o app fechado."}
+        </Text>
+      </View>
+      {busy ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : (
+        <Pressable
+          onPress={toggle}
+          disabled={!!unsupported && !on}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: on, disabled: !!unsupported && !on }}
+          hitSlop={8}
+          style={[styles.switch, on && styles.switchOn, !!unsupported && !on && { opacity: 0.4 }]}
+        >
+          <View style={[styles.knob, on && { transform: [{ translateX: 20 }] }]} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 /* ---------- Dados ---------- */
 function ProfileTab() {
   const { user, updateProfile, logout } = useAuth();
@@ -291,6 +366,7 @@ function ProfileTab() {
   return (
     <View style={{ gap: 12 }}>
       <Field label="Nome" value={name} onChangeText={setName} />
+      <NotificationsCard />
       <Field label="E-mail" value={user?.email ?? ""} editable={false} />
       <Field
         label={user?.cpf_verified_by === "receita" ? "CPF (conferido na Receita)" : "CPF"}
@@ -318,6 +394,13 @@ function LegalLinks() {
 }
 
 const styles = StyleSheet.create({
+  notifCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper },
+  notifIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(143,48,19,0.08)", alignItems: "center", justifyContent: "center" },
+  notifT: { fontFamily: fonts.bold, fontSize: 14.5, color: colors.ink },
+  notifD: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 17, color: colors.muted, marginTop: 2 },
+  switch: { width: 46, height: 26, borderRadius: 13, backgroundColor: "rgba(28,24,21,0.18)", padding: 3, justifyContent: "center" },
+  switchOn: { backgroundColor: colors.primary },
+  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.white },
   rewardsCta: {
     flexDirection: "row", alignItems: "center", gap: 12, marginTop: 20, padding: 16, borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper,

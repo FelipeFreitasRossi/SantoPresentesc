@@ -10,10 +10,12 @@ import { ActivityIndicator, Animated, AppState, Easing, Pressable, ScrollView, S
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { BackButton } from "@/components/BackButton";
 import { Confetti } from "@/components/Confetti";
 import { Icon } from "@/components/Icon";
 import { OrderTimeline } from "@/components/OrderTimeline";
 import { CardPanel } from "@/components/payment/CardPanel";
+import { useOrderUpdates } from "@/contexts/RealtimeContext";
 import { PixPanel } from "@/components/payment/PixPanel";
 import { Button } from "@/components/ui";
 import { colors, fonts, radius } from "@/constants/theme";
@@ -34,6 +36,7 @@ export default function OrderPaymentScreen() {
   const { refresh: refreshUser } = useAuth();
   const [order, setOrder] = useState<Order | null>(params.id ? null : lastOrder);
   const [config, setConfig] = useState<PaymentConfig | null>(null);
+  const [configError, setConfigError] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>("pix");
   const [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState("");
@@ -56,9 +59,14 @@ export default function OrderPaymentScreen() {
     }
   }, [params.id, lastOrder]);
 
-  useEffect(() => {
-    api.paymentConfig().then(setConfig).catch(() => setConfig({ pix_enabled: false, card_enabled: false, public_key: null, max_installments: 1, test_mode: false }));
+  const loadConfig = useCallback(() => {
+    setConfigError(false);
+    api
+      .paymentConfig()
+      .then(setConfig)
+      .catch(() => setConfigError(true)); // falha de conexão não é "pagamento desativado"
   }, []);
+  useEffect(loadConfig, [loadConfig]);
 
   // Começa na forma escolhida no checkout (se estiver disponível)
   const methodSet = useRef(false);
@@ -126,6 +134,12 @@ export default function OrderPaymentScreen() {
 
   const onPaid = useCallback(() => checkRef.current(true), []);
 
+  // Confirmação instantânea: o servidor avisa assim que o pagamento cai ou a loja muda o pedido
+  useOrderUpdates((m) => {
+    if (m.type === "resync") return checkRef.current(true);
+    if (m.order.id === params.id) setOrder(m.order);
+  });
+
   if (!order) {
     return (
       <View style={[styles.loading, { paddingTop: insets.top }]}>
@@ -136,7 +150,9 @@ export default function OrderPaymentScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 30 }]}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30 }]}>
+        {/* Depois de criar o pedido, "voltar" leva para Meus pedidos (o checkout já foi concluído) */}
+        <BackButton onPress={() => router.replace({ pathname: "/profile", params: { tab: "orders" } })} style={{ marginBottom: 16 }} />
         {paid ? (
           <Svg width={104} height={104} viewBox="0 0 100 100">
             <AnimatedCircle
@@ -186,7 +202,12 @@ export default function OrderPaymentScreen() {
                 Seu pedido de <Text style={styles.b}>{money(order.total_cents)}</Text> está reservado. Pague aqui mesmo, sem sair do app.
               </Text>
 
-              {!config ? (
+              {configError ? (
+                <View style={{ alignItems: "center", gap: 10, marginTop: 14 }}>
+                  <Text style={styles.notice}>Não conseguimos falar com o servidor para carregar as formas de pagamento. Verifique a conexão.</Text>
+                  <Button title="Tentar de novo" variant="outline" onPress={loadConfig} />
+                </View>
+              ) : !config ? (
                 <ActivityIndicator color={colors.primary} style={{ marginVertical: 24 }} />
               ) : !config.pix_enabled ? (
                 <Text style={styles.notice}>

@@ -5,6 +5,7 @@ import { Button, Card, ErrorBox, Loading, PageHead, StatusPill } from "../compon
 import { api, imageUrl } from "../lib/api";
 import { useFeedback } from "../lib/feedback";
 import { dateTime, formatCpf, money, NEXT_STATUS, num, PAYMENT_LABEL, STATUS_LABEL } from "../lib/format";
+import { useLiveReload } from "../lib/realtime";
 import { Link } from "../lib/router";
 import type { Order } from "../lib/types";
 
@@ -31,6 +32,7 @@ export default function OrderDetail({ id }: { id: string }) {
   useEffect(() => {
     load();
   }, [load]);
+  useLiveReload(load, (m) => m.type === "order" && m.order.id === id);
 
   const run = async (key: string, fn: () => Promise<Order>, ok: string) => {
     setBusy(key);
