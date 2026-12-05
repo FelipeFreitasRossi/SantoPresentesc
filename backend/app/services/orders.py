@@ -5,15 +5,18 @@ se algo falhar no meio, as reservas já feitas são desfeitas (compensação).
 Assim funciona tanto no Atlas quanto num MongoDB local standalone.
 """
 import logging
+from datetime import timedelta
 
 from bson import ObjectId
 from fastapi import HTTPException, status
 from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.errors import DuplicateKeyError
 
+from app.core.config import settings
 from app.core.utils import now
 from app.schemas import OrderIn
-from app.services import loyalty, pricing
+from app.services import loyalty, pricing, stock
 
 log = logging.getLogger("santo.orders")
 
@@ -37,27 +40,36 @@ async def _next_number(db: AsyncDatabase) -> str:
 
 async def _release_stock(db: AsyncDatabase, lines: list) -> None:
     for line in lines:
-        await db.products.update_one({"_id": line["product_id"]}, {"$inc": {"stock": line["quantity"]}})
+        await stock.release(db, line["product_id"], line.get("variant"), line["quantity"])
+
+
+async def _release_coupon(db: AsyncDatabase, order_id: ObjectId, coupon_id) -> None:
+    if coupon_id:
+        await db.coupons.update_one({"_id": coupon_id}, {"$inc": {"uses": -1}})
+        await db.coupon_uses.delete_many({"order_id": order_id})
 
 
 async def create_order(db: AsyncDatabase, data: OrderIn, user: dict) -> dict:
-    quote = await pricing.build_quote(db, data.items, data.shipping_method, data.coupon_code,
-                                      data.redeem_points, user)
+    if not user.get("cpf"):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Cadastre seu CPF para finalizar a compra")
+    quote = await pricing.build_quote(db, data.items, data.address.cep, data.shipping_service,
+                                      data.coupon_code, user)
+    if quote["shipping"] is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Escolha a forma de entrega")
     order_id = ObjectId()
     reserved: list = []
     points_reserved = False
     coupon_reserved = False
     try:
         for line in quote["lines"]:
-            res = await db.products.update_one(
-                {"_id": line["product_id"], "stock": {"$gte": line["quantity"]}},
-                {"$inc": {"stock": -line["quantity"]}})
-            if res.modified_count != 1:
-                raise HTTPException(status.HTTP_409_CONFLICT, f"{line['name']} acabou de esgotar")
+            if not await stock.reserve(db, line["product_id"], line.get("variant"), line["quantity"]):
+                size = f" (tamanho {line['variant']})" if line.get("variant") else ""
+                raise HTTPException(status.HTTP_409_CONFLICT, f"{line['name']}{size} acabou de esgotar")
             reserved.append(line)
 
         if quote["redeem_points"]:
-            if not await loyalty.reserve_redeem(db, user["_id"], quote["redeem_points"], order_id):
+            names = ", ".join(line["name"] for line in quote["lines"] if line["reward"])
+            if not await loyalty.reserve_redeem(db, user["_id"], quote["redeem_points"], order_id, f"Resgate: {names}"[:120]):
                 raise HTTPException(status.HTTP_409_CONFLICT, "Saldo de pontos insuficiente")
             points_reserved = True
 
@@ -69,6 +81,12 @@ async def create_order(db: AsyncDatabase, data: OrderIn, user: dict) -> dict:
             if res.modified_count != 1:
                 raise HTTPException(status.HTTP_409_CONFLICT, "Cupom esgotado")
             coupon_reserved = True
+            try:
+                # Trava "uma vez por pessoa" à prova de dois pedidos simultâneos (índices únicos)
+                await db.coupon_uses.insert_one({"coupon_id": quote["_coupon_id"], "user_id": user["_id"],
+                                                 "cpf": user.get("cpf"), "order_id": order_id, "created_at": now()})
+            except DuplicateKeyError:
+                raise HTTPException(status.HTTP_409_CONFLICT, "Você já usou este cupom. Cada cupom vale uma vez por pessoa.")
 
         ts = now()
         order = {
@@ -77,7 +95,7 @@ async def create_order(db: AsyncDatabase, data: OrderIn, user: dict) -> dict:
             "user_id": user["_id"],
             "items": quote["lines"],
             "address": data.address.model_dump(),
-            "shipping_method": quote["shipping_method"],
+            "shipping": quote["shipping"],
             "payment_method": data.payment_method,
             "gift_message": (data.gift_message or "").strip() or None,
             "subtotal_cents": quote["subtotal_cents"],
@@ -85,7 +103,6 @@ async def create_order(db: AsyncDatabase, data: OrderIn, user: dict) -> dict:
             "coupon_id": quote["_coupon_id"],
             "coupon_discount_cents": quote["coupon_discount_cents"],
             "redeem_points": quote["redeem_points"],
-            "points_discount_cents": quote["points_discount_cents"],
             "shipping_cents": quote["shipping_cents"],
             "total_cents": quote["total_cents"],
             "points_to_earn": quote["points_to_earn"],
@@ -97,24 +114,28 @@ async def create_order(db: AsyncDatabase, data: OrderIn, user: dict) -> dict:
             "updated_at": ts,
         }
         await db.orders.insert_one(order)
-        return order
     except Exception:
         await _release_stock(db, reserved)
         if points_reserved:
             await loyalty.refund_redeem(db, user["_id"], quote["redeem_points"], order_id)
         if coupon_reserved:
-            await db.coupons.update_one({"_id": quote["_coupon_id"]}, {"$inc": {"uses": -1}})
+            await _release_coupon(db, order_id, quote["_coupon_id"])
         raise
 
+    if order["total_cents"] == 0:
+        # Nada a pagar em dinheiro (ex.: resgate com frete grátis): o pedido já segue para preparação
+        return await approve_payment(db, order_id, "pontos")
+    return order
 
-async def approve_payment(db: AsyncDatabase, order_id: ObjectId, source: str) -> dict:
+
+async def approve_payment(db: AsyncDatabase, order_id: ObjectId, source: str, payment_info: dict | None = None) -> dict:
     """Chamado pelo webhook validado do gateway (ou manualmente pelo admin).
     Idempotente: só age uma vez por pedido."""
     ts = now()
     order = await db.orders.find_one_and_update(
         {"_id": order_id, "payment_status": "pendente", "status": {"$ne": "cancelado"}},
         {"$set": {"payment_status": "aprovado", "status": "pagamento_aprovado", "updated_at": ts,
-                  "payment_source": source},
+                  "payment_source": source, "payment_info": payment_info},
          "$push": {"timeline": {"status": "pagamento_aprovado", "at": ts}}},
         return_document=ReturnDocument.AFTER)
     if not order:
@@ -134,7 +155,7 @@ async def approve_payment(db: AsyncDatabase, order_id: ObjectId, source: str) ->
     return await db.orders.find_one({"_id": order_id})
 
 
-async def set_status(db: AsyncDatabase, order_id: ObjectId, new_status: str) -> dict:
+async def set_status(db: AsyncDatabase, order_id: ObjectId, new_status: str, tracking_code: str | None = None) -> dict:
     order = await db.orders.find_one({"_id": order_id})
     if not order:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido não encontrado")
@@ -147,9 +168,11 @@ async def set_status(db: AsyncDatabase, order_id: ObjectId, new_status: str) -> 
     if STATUS_FLOW.index(new_status) <= STATUS_FLOW.index(order["status"]):
         raise HTTPException(status.HTTP_409_CONFLICT, "O status só pode avançar")
     ts = now()
+    changes: dict = {"status": new_status, "updated_at": ts}
+    if tracking_code:
+        changes["tracking_code"] = tracking_code.strip()
     await db.orders.update_one({"_id": order_id},
-                               {"$set": {"status": new_status, "updated_at": ts},
-                                "$push": {"timeline": {"status": new_status, "at": ts}}})
+                               {"$set": changes, "$push": {"timeline": {"status": new_status, "at": ts}}})
     return await db.orders.find_one({"_id": order_id})
 
 
@@ -167,13 +190,36 @@ async def cancel_order(db: AsyncDatabase, order_id: ObjectId, user_id: ObjectId 
     if not order:
         raise HTTPException(status.HTTP_409_CONFLICT, "Este pedido não pode mais ser cancelado")
     await _release_stock(db, order["items"])
-    await loyalty.refund_redeem(db, order["user_id"], order.get("redeem_points", 0), order_id)
-    if order.get("coupon_id"):
-        await db.coupons.update_one({"_id": order["coupon_id"]}, {"$inc": {"uses": -1}})
+    await loyalty.refund_redeem(db, order["user_id"], order.get("redeem_points", 0), order_id)  # devolve pontos de resgates
+    await _release_coupon(db, order_id, order.get("coupon_id"))  # cancelado: a pessoa pode usar o cupom de novo
     return order
 
 
+async def expire_unpaid(db: AsyncDatabase) -> int:
+    """Cancela pedidos sem pagamento depois do prazo e devolve estoque, pontos e cupom.
+    Antes de cancelar, confere no Mercado Pago se o pagamento não foi feito."""
+    from app.services import payments  # import tardio evita ciclo
+
+    limit = now() - timedelta(hours=settings.order_payment_timeout_hours)
+    cancelled = 0
+    async for order in db.orders.find({"payment_status": "pendente", "status": "pedido_recebido", "created_at": {"$lt": limit}}):
+        try:
+            if await payments.sync_order(db, order):
+                continue  # estava pago: foi aprovado agora
+            await cancel_order(db, order["_id"], None)
+            cancelled += 1
+        except HTTPException:
+            pass
+        except Exception:
+            log.exception("Falha ao expirar pedido %s", order.get("number"))
+    if cancelled:
+        log.info("%s pedido(s) não pagos cancelados automaticamente", cancelled)
+    return cancelled
+
+
 def public_order(order: dict) -> dict:
-    o = {k: v for k, v in order.items() if k not in ("coupon_id",)}
+    o = {k: v for k, v in order.items() if k not in ("coupon_id", "mp_preference_id", "card_attempts", "pix_attempts")}
+    if o.get("pix") and order.get("payment_status") != "pendente":
+        o["pix"] = None  # QR Code só interessa enquanto o pedido espera pagamento
     o["status_label"] = STATUS_LABEL.get(order["status"], order["status"])
     return o

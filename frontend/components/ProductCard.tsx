@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts, radius } from "@/constants/theme";
 import { useAuth } from "@/contexts/AuthContext";
-import { discountPct, money, pointsFor, priceOf } from "@/services/format";
+import { discountPct, money, num, pointsFor, priceOf } from "@/services/format";
 import type { Product } from "@/types";
 import { AddToCartButton } from "./AddToCartButton";
 import { HeartButton } from "./HeartButton";
@@ -44,8 +44,8 @@ function ProductCardBase({ product, width }: { product: Product; width: number }
       <AddToCartButton
         product={product}
         imageRef={imageRef}
-        needsVariant={product.variants.length > 1}
-        variant={product.variants.length === 1 ? product.variants[0] : null}
+        needsVariant={(product.sizes?.length ?? 0) > 1}
+        variant={product.sizes?.length === 1 ? product.sizes[0].size : null}
         style={[styles.add, { top: width * 1.25 - 50 }]}
       />
       <Pressable onPress={open} style={styles.body}>
@@ -55,7 +55,11 @@ function ProductCardBase({ product, width }: { product: Product; width: number }
           <Text style={styles.price}>{money(price)}</Text>
           {pct > 0 && <Text style={styles.old}>{money(product.price_cents)}</Text>}
         </View>
-        <Text style={styles.pts}>+{pointsFor(price, mult)} pontos Santo Club</Text>
+        {product.points_price ? (
+          <Text style={[styles.pts, { fontFamily: fonts.bold }]}>★ ou resgate por {num(product.points_price)} pontos</Text>
+        ) : (
+          <Text style={styles.pts}>+{pointsFor(price, mult)} pontos Santo Club</Text>
+        )}
       </Pressable>
     </View>
   );

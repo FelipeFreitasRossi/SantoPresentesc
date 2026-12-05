@@ -36,3 +36,29 @@ export function dateTime(iso: string): string {
 export function firstName(name: string) {
   return name.trim().split(/\s+/)[0] ?? name;
 }
+
+/** "129,90" | "129.90" | "R$ 1.299,90" → centavos (null se vazio/inválido) */
+export function parseMoney(input: string): number | null {
+  const clean = input.replace(/[^\d,.]/g, "");
+  if (!clean) return null;
+  const normalized = clean.includes(",") ? clean.replace(/\./g, "").replace(",", ".") : clean;
+  const v = Number(normalized);
+  return Number.isFinite(v) ? Math.round(v * 100) : null;
+}
+
+/** centavos → "129,90" para campos de edição */
+export function centsToInput(cents: number | null | undefined): string {
+  if (cents === null || cents === undefined) return "";
+  return (cents / 100).toFixed(2).replace(".", ",");
+}
+
+/** "Oversized Sagrado Coração" → "oversized-sagrado-coracao" */
+export function slugify(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 100);
+}

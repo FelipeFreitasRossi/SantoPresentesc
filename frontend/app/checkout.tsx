@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/Icon";
@@ -12,9 +12,10 @@ import { useCart } from "@/contexts/CartContext";
 import { useFx } from "@/contexts/FxContext";
 import { useQuote } from "@/hooks/useQuote";
 import { api, lookupCep } from "@/services/api";
+import { birthError, birthToIso, cpfError, maskCpf, maskDate, onlyDigits } from "@/services/cpf";
 import { money } from "@/services/format";
 import { haptic } from "@/services/haptics";
-import type { Address, PaymentMethod } from "@/types";
+import type { Address, PaymentMethod, ShippingOption } from "@/types";
 
 type Form = Omit<Address, "complement"> & { complement: string };
 const EMPTY: Form = { cep: "", street: "", number: "", complement: "", district: "", city: "", state: "" };
@@ -34,6 +35,38 @@ export default function CheckoutScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const placed = useRef(false);
+  const [shipOpts, setShipOpts] = useState<ShippingOption[] | null>(null);
+  const [shipLoading, setShipLoading] = useState(false);
+  const [shipErr, setShipErr] = useState("");
+  // CPF (contas antigas, criadas antes de o CPF ser obrigatório)
+  const needsCpf = !!user && !user.has_cpf;
+  const [fullName, setFullName] = useState(user?.name ?? "");
+  const [cpf, setCpf] = useState("");
+  const [birth, setBirth] = useState("");
+  const [cpfErr, setCpfErr] = useState<{ cpf?: string; birth?: string; name?: string }>({});
+
+  const loadShipping = async (cep: string) => {
+    setShipLoading(true);
+    setShipErr("");
+    try {
+      const r = await api.shippingOptions({ cep, items: cart.payload() });
+      setShipOpts(r.options);
+      const keep = r.options.find((o) => o.id === cart.options.shipping);
+      cart.setOptions({ cep, shipping: keep ? keep.id : r.options[0]?.id ?? null });
+    } catch (e: any) {
+      setShipOpts(null);
+      setShipErr(e?.message ?? "Não foi possível calcular o frete");
+      cart.setOptions({ cep, shipping: null });
+    } finally {
+      setShipLoading(false);
+    }
+  };
+
+  // Começa sempre sem frete escolhido: ele depende do CEP digitado nesta tela
+  useEffect(() => {
+    cart.setOptions({ cep: "", shipping: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (placed.current) return;
@@ -51,6 +84,7 @@ export default function CheckoutScreen() {
     if (v.length > 5) v = `${v.slice(0, 5)}-${v.slice(5)}`;
     set("cep")(v);
     if (v.length === 9) {
+      loadShipping(v);
       setCepMsg({ text: "Buscando endereço…", ok: true });
       try {
         const a = await lookupCep(v);
@@ -60,11 +94,24 @@ export default function CheckoutScreen() {
       } catch {
         setCepMsg({ text: "CEP não encontrado. Preencha o endereço manualmente.", ok: false });
       }
-    } else setCepMsg(null);
+    } else {
+      setCepMsg(null);
+      setShipOpts(null);
+      if (cart.options.shipping) cart.setOptions({ shipping: null });
+    }
   };
 
   const submit = async () => {
     setError("");
+    if (needsCpf) {
+      const e = { cpf: cpfError(cpf) ?? undefined, birth: birthError(birth) ?? undefined, name: fullName.trim().split(/\s+/).length < 2 ? "Nome completo, como no documento" : undefined };
+      setCpfErr(e);
+      if (e.cpf || e.birth || e.name) {
+        setError("Confira seus dados (CPF, nascimento e nome).");
+        haptic.error();
+        return;
+      }
+    }
     const bad = new Set<keyof Form>();
     REQUIRED.forEach((k) => { if (!form[k].trim()) bad.add(k); });
     if (form.cep && !/^\d{5}-?\d{3}$/.test(form.cep)) bad.add("cep");
@@ -75,14 +122,27 @@ export default function CheckoutScreen() {
       haptic.error();
       return;
     }
+    if (!cart.options.shipping) {
+      setError("Escolha a forma de entrega.");
+      haptic.error();
+      return;
+    }
     setSubmitting(true);
     try {
+      if (needsCpf) {
+        try {
+          await api.setCpf({ cpf: onlyDigits(cpf), birth_date: birthToIso(birth)!, name: fullName.trim() });
+          await refresh();
+        } catch (e: any) {
+          setCpfErr({ cpf: e?.message ?? "Não foi possível validar o CPF" });
+          throw e;
+        }
+      }
       const order = await api.createOrder({
         items: cart.payload(),
         address: { ...form, state: form.state.trim().toUpperCase(), complement: form.complement.trim() || null },
-        shipping_method: cart.options.shipping,
+        shipping_service: cart.options.shipping,
         coupon_code: cart.options.coupon || null,
-        redeem_points: cart.options.redeem,
         payment_method: payment,
         gift_message: gift.trim() || null,
       });
@@ -118,6 +178,24 @@ export default function CheckoutScreen() {
         <Text style={styles.title}>Finalizar compra</Text>
         {user && <Text style={styles.who}>Comprando como <Text style={styles.b}>{user.name}</Text> · {user.email}</Text>}
 
+        {needsCpf && (
+          <>
+            <Text style={styles.label}>SEUS DADOS</Text>
+            <Text style={styles.miniMeta}>Precisamos do seu CPF para emitir a nota fiscal e liberar o pagamento. Ele é conferido e fica vinculado só a esta conta.</Text>
+            <Field label="Nome completo (como no documento)" value={fullName} onChangeText={(v) => { setFullName(v); setCpfErr((x) => ({ ...x, name: undefined })); }} autoComplete="name" error={!!cpfErr.name} />
+            {!!cpfErr.name && <Text style={styles.fieldErr}>{cpfErr.name}</Text>}
+            <View style={styles.grid}>
+              <View style={{ flex: 1 }}>
+                <Field label="CPF" value={cpf} onChangeText={(v) => { setCpf(maskCpf(v)); setCpfErr((x) => ({ ...x, cpf: undefined })); }} keyboardType="number-pad" maxLength={14} error={!!cpfErr.cpf} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Field label="Nascimento (DD/MM/AAAA)" value={birth} onChangeText={(v) => { setBirth(maskDate(v)); setCpfErr((x) => ({ ...x, birth: undefined })); }} keyboardType="number-pad" maxLength={10} error={!!cpfErr.birth} />
+              </View>
+            </View>
+            {!!(cpfErr.cpf || cpfErr.birth) && <Text style={styles.fieldErr}>{cpfErr.cpf ?? cpfErr.birth}</Text>}
+          </>
+        )}
+
         <Text style={styles.label}>ENDEREÇO DE ENTREGA</Text>
         <View style={styles.grid}>
           <Field label="CEP" value={form.cep} onChangeText={onCep} keyboardType="number-pad" maxLength={9} error={invalid.has("cep")} style={{ flex: 1 }} />
@@ -136,13 +214,49 @@ export default function CheckoutScreen() {
           <Field label="UF" value={form.state} onChangeText={(v) => set("state")(v.toUpperCase())} maxLength={2} autoCapitalize="characters" error={invalid.has("state")} style={{ flex: 1 }} />
         </View>
 
+        <Text style={styles.label}>ENTREGA</Text>
+        {shipLoading ? (
+          <View style={styles.shipInfo}><ActivityIndicator color={colors.primary} /><Text style={styles.miniMeta}>Calculando frete…</Text></View>
+        ) : shipErr ? (
+          <Text style={[styles.cepMsg, { color: colors.err }]}>{shipErr}</Text>
+        ) : !shipOpts ? (
+          <Text style={styles.miniMeta}>Informe o CEP para ver as opções de entrega.</Text>
+        ) : (
+          <View style={{ gap: 8 }}>
+            {shipOpts.map((o) => {
+              const on = cart.options.shipping === o.id;
+              return (
+                <Pressable
+                  key={o.id}
+                  onPress={() => { haptic.select(); cart.setOptions({ shipping: o.id }); }}
+                  style={[styles.ship, on && styles.shipOn]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                >
+                  <View style={[styles.radio, on && styles.radioOn]}>{on && <View style={styles.radioDot} />}</View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.miniName}>{o.name}{o.company && o.company !== "SantoPresentesc" ? ` · ${o.company}` : ""}</Text>
+                    <Text style={styles.miniMeta}>
+                      {o.days_min === o.days_max ? `${o.days_max} dias úteis` : `${o.days_min} a ${o.days_max} dias úteis`}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: "flex-end" }}>
+                    {o.free && o.original_price_cents ? <Text style={styles.oldPrice}>{money(o.original_price_cents)}</Text> : null}
+                    <Text style={[styles.miniTotal, o.free && { color: colors.ok }]}>{o.price_cents ? money(o.price_cents) : "Grátis"}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+
         <Text style={styles.label}>PAGAMENTO</Text>
         <Segmented
           value={payment}
           onChange={(v) => { haptic.select(); setPayment(v); }}
           options={[
-            { value: "pix", label: "Pix", hint: "Aprovação imediata" },
-            { value: "credit_card", label: "Cartão de crédito", hint: "Pagamento seguro" },
+            { value: "pix", label: "Pix", hint: "QR Code no app" },
+            { value: "credit_card", label: "Cartão de crédito", hint: "Em até 6x, no app" },
           ]}
         />
 
@@ -167,8 +281,15 @@ export default function CheckoutScreen() {
           </Text>
         </View>
 
+        <Text style={styles.legal}>
+          Ao confirmar, você concorda com os{" "}
+          <Text style={styles.legalLink} onPress={() => router.push("/legal/termos")}>Termos de uso</Text>, a{" "}
+          <Text style={styles.legalLink} onPress={() => router.push("/legal/trocas")}>Política de trocas</Text> e a{" "}
+          <Text style={styles.legalLink} onPress={() => router.push("/legal/privacidade")}>Política de privacidade</Text>.
+          Você paga na próxima tela, sem sair do app; o pagamento é processado com segurança pelo Mercado Pago.
+        </Text>
         {!!error && <Text style={styles.err}>{error}</Text>}
-        <Button title="Confirmar pedido" onPress={submit} loading={submitting} disabled={!quote} style={{ marginTop: 18, marginBottom: insets.bottom + 20 }} />
+        <Button title="Confirmar e ir para o pagamento" onPress={submit} loading={submitting} disabled={!quote || !cart.options.shipping} style={{ marginTop: 18, marginBottom: insets.bottom + 20 }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -195,4 +316,14 @@ const styles = StyleSheet.create({
   miniTotal: { fontFamily: fonts.semibold, fontSize: 13.5, color: colors.ink },
   notice: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, backgroundColor: colors.sand, borderRadius: 12, padding: 12, marginTop: 14, lineHeight: 17 },
   err: { fontFamily: fonts.medium, color: colors.err, marginTop: 8 },
+  fieldErr: { fontFamily: fonts.medium, fontSize: 12, color: colors.err, marginTop: -6 },
+  shipInfo: { flexDirection: "row", alignItems: "center", gap: 10 },
+  ship: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper },
+  shipOn: { borderColor: colors.primary, borderWidth: 1.5, backgroundColor: "rgba(143,48,19,0.04)" },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: colors.muted, alignItems: "center", justifyContent: "center" },
+  radioOn: { borderColor: colors.primary },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
+  oldPrice: { fontFamily: fonts.body, fontSize: 11, color: colors.muted, textDecorationLine: "line-through" },
+  legal: { fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.muted, marginTop: 14 },
+  legalLink: { fontFamily: fonts.semibold, color: colors.primary, textDecorationLine: "underline" },
 });

@@ -1,6 +1,6 @@
 /*
  * Tela de carregamento com a logo oficial.
- * 1) a logo é revelada de cima para baixo com um leve crescimento;
+ * 1) a logo é revelada de cima para baixo com um leve crescimento, direto sobre o creme do fundo (sem moldura);
  * 2) uma linha terracota cresce do centro conforme o carregamento real;
  * 3) ao terminar, a logo se aproxima suavemente e a tela se dissolve na página inicial.
  * Todas as animações usam o driver nativo (fluidas mesmo em celulares modestos).
@@ -24,7 +24,6 @@ export function AppLoader({ progress, onDone, fontsReady }: { progress: number; 
   const intro = useRef(new Animated.Value(0)).current; // escala/opacidade da logo
   const tagline = useRef(new Animated.Value(0)).current;
   const bar = useRef(new Animated.Value(0)).current; // 0..1
-  const glow = useRef(new Animated.Value(0)).current;
   const exit = useRef(new Animated.Value(0)).current;
   const introDone = useRef(false);
   const leaving = useRef(false);
@@ -35,33 +34,25 @@ export function AppLoader({ progress, onDone, fontsReady }: { progress: number; 
     if (leaving.current || !introDone.current || latest.current < 100) return;
     leaving.current = true;
     Animated.sequence([
-      Animated.delay(250),
-      Animated.timing(exit, { toValue: 1, duration: 750, easing: EASE, useNativeDriver: true }),
+      Animated.delay(80),
+      Animated.timing(exit, { toValue: 1, duration: 450, easing: EASE, useNativeDriver: true }),
     ]).start(() => onDone());
   };
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(reveal, { toValue: 1, duration: 1250, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(intro, { toValue: 1, duration: 1400, easing: EASE, useNativeDriver: true }),
-      Animated.timing(tagline, { toValue: 1, duration: 800, delay: 900, easing: EASE, useNativeDriver: true }),
+      Animated.timing(reveal, { toValue: 1, duration: 750, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(intro, { toValue: 1, duration: 800, easing: EASE, useNativeDriver: true }),
+      Animated.timing(tagline, { toValue: 1, duration: 500, delay: 350, easing: EASE, useNativeDriver: true }),
     ]).start(() => {
       introDone.current = true;
       tryExit();
     });
-    const breathe = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    breathe.start();
-    return () => breathe.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    Animated.timing(bar, { toValue: progress / 100, duration: 500, easing: EASE, useNativeDriver: true }).start(() => tryExit());
+    Animated.timing(bar, { toValue: progress / 100, duration: 300, easing: EASE, useNativeDriver: true }).start(() => tryExit());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress]);
 
@@ -70,18 +61,6 @@ export function AppLoader({ progress, onDone, fontsReady }: { progress: number; 
       style={[StyleSheet.absoluteFill, styles.root, { opacity: exit.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }) }]}
       pointerEvents="auto"
     >
-      {/* brilho champanhe que "respira" atrás da logo */}
-      <Animated.View
-        style={[
-          styles.glow,
-          { width: logoH * 1.5, height: logoH * 1.5, borderRadius: logoH },
-          {
-            opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.7] }),
-            transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.05] }) }],
-          },
-        ]}
-      />
-
       <Animated.View
         style={{
           opacity: Animated.multiply(intro.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), exit.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })),
@@ -124,7 +103,6 @@ export function AppLoader({ progress, onDone, fontsReady }: { progress: number; 
 
 const styles = StyleSheet.create({
   root: { backgroundColor: colors.cream, alignItems: "center", justifyContent: "center", zIndex: 100 },
-  glow: { position: "absolute", backgroundColor: "rgba(217,200,164,0.35)" },
   curtain: { position: "absolute", left: 0, right: 0, top: 0 },
   track: { height: 1.5, backgroundColor: "rgba(143,48,19,0.12)", overflow: "hidden", alignItems: "center" },
   fill: { height: "100%", backgroundColor: colors.primary },

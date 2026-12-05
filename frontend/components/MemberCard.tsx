@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts, radius, shadow } from "@/constants/theme";
-import { money, num } from "@/services/format";
+import { num } from "@/services/format";
 import type { User } from "@/types";
 import { BrandLogo } from "./Logo";
 
@@ -49,7 +49,6 @@ export function MemberCard({ user, width }: { user?: User | null; width: number 
   }, [sheen, enter]);
 
   const rules = user?.loyalty.rules;
-  const value = user ? user.loyalty.points_value_cents : points * 5;
 
   return (
     <Pressable
@@ -99,7 +98,7 @@ export function MemberCard({ user, width }: { user?: User | null; width: number 
               <Text style={styles.ptsLbl}>{preview ? "pontos de boas-vindas" : "pontos"}</Text>
             </View>
             <Text style={styles.value}>
-              {preview ? "Seu cartão é criado no cadastro" : `Equivalem a ${money(value)} em descontos`}
+              {preview ? "Seu cartão é criado no cadastro" : "Troque por peças da loja"}
             </Text>
           </View>
 
@@ -134,7 +133,7 @@ export function MemberCard({ user, width }: { user?: User | null; width: number 
       </Animated.View>
       {rules && (
         <Text style={styles.rule}>
-          {String(rules.points_per_real).replace(".", ",")} ponto por real · {rules.min_redeem} pontos = {money(rules.min_redeem * rules.point_value_cents)}
+          {String(rules.points_per_real).replace(".", ",")} ponto por real gasto · pontos são trocados só por peças, nunca por desconto
         </Text>
       )}
     </Pressable>

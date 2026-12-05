@@ -18,5 +18,8 @@ if [ ! -d .venv ]; then
   ./.venv/bin/python -m scripts.seed
 fi
 
+echo "Conferindo dependências do Python..."
+./.venv/bin/pip install -q -r requirements.txt
+
 echo "API em http://localhost:8000  (docs: http://localhost:8000/docs)"
 ./.venv/bin/uvicorn app.main:app --reload --host 0.0.0.0 --port 8000

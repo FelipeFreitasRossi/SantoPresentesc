@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, FlatList, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Footer } from "@/components/Footer";
 import { Icon } from "@/components/Icon";
 import { BrandLogo, Wordmark } from "@/components/Logo";
 import { MemberCard } from "@/components/MemberCard";
@@ -24,6 +25,7 @@ export default function HomeScreen() {
   const { width, height } = useWindowDimensions();
   const { user } = useAuth();
   const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollRef = useRef<any>(null);
   const { RevealProvider, notify } = useRevealRoot();
   const heroH = Math.max(520, height * 0.78);
 
@@ -73,6 +75,7 @@ export default function HomeScreen() {
     <RevealProvider>
       <View style={{ flex: 1, backgroundColor: colors.cream }}>
         <Animated.ScrollView
+          ref={scrollRef}
           scrollEventThrottle={16}
           onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true, listener: notify })}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} progressViewOffset={insets.top + 60} />}
@@ -190,11 +193,7 @@ export default function HomeScreen() {
           {/* SANTO CLUB */}
           <ClubTeaser width={width} />
 
-          <View style={[styles.footer, { paddingBottom: 30 }]}>
-            <BrandLogo height={120} variant="light" />
-            <Text style={styles.footerTxt}>Moda católica com propósito. Pagamento por Pix ou cartão de crédito.</Text>
-            <Text style={styles.footerSmall}>© {new Date().getFullYear()} SantoPresentesc</Text>
-          </View>
+          <Footer categories={categories} onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })} />
         </Animated.ScrollView>
 
         {/* Barra superior que ganha fundo ao rolar */}
@@ -209,7 +208,7 @@ export default function HomeScreen() {
                 <Wordmark size={20} />
               </Animated.View>
             </View>
-            <Pressable onPress={() => router.navigate({ pathname: "/shop", params: { focus: "1" } })} hitSlop={10} style={styles.searchBtn} accessibilityLabel="Buscar">
+            <Pressable onPress={() => router.navigate({ pathname: "/shop", params: { focus: String(Date.now()) } })} hitSlop={10} style={styles.searchBtn} accessibilityLabel="Buscar">
               <Animated.View style={{ opacity: barBg.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
                 <Icon name="search" size={22} color={colors.white} />
               </Animated.View>
@@ -294,7 +293,7 @@ function Marquee() {
 
 function CategoryCard({ category, height }: { category: Category; height: number }) {
   return (
-    <PressableScale onPress={() => router.navigate({ pathname: "/shop", params: { category: category.slug } })} style={[styles.cat, { height }]} scaleTo={0.97}>
+    <PressableScale onPress={() => router.navigate({ pathname: "/shop", params: { category: category.slug, t: String(Date.now()) } })} style={[styles.cat, { height }]} scaleTo={0.97}>
       <SmartImage uri={category.image} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={["transparent", "rgba(20,17,16,0.85)"]} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
       <View style={styles.catTxt}>
@@ -311,14 +310,14 @@ function ClubTeaser({ width }: { width: number }) {
   const perks = [
     { icon: "gift" as const, t: "100 pontos ao se cadastrar" },
     { icon: "star" as const, t: "1 ponto a cada R$ 1 em compras" },
-    { icon: "check" as const, t: "100 pontos = R$ 5 de desconto" },
+    { icon: "check" as const, t: "Pontos trocados por peças da loja" },
   ];
   return (
     <View style={styles.club}>
       <LinearGradient colors={[colors.night2, colors.night]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
       <Reveal><SectionHeader light eyebrow="Programa de fidelidade" title="Santo Club" /></Reveal>
       <Reveal delay={80}>
-        <Text style={styles.clubLead}>Todo cliente recebe o cartão Santo Club no cadastro. Um único cartão, exclusivo, sem níveis: cada compra vira pontos.</Text>
+        <Text style={styles.clubLead}>Todo cliente recebe o cartão Santo Club no cadastro. Um único cartão, exclusivo, sem níveis: cada compra vira pontos, e os pontos viram peças novas.</Text>
       </Reveal>
       <Reveal delay={140} style={{ alignItems: "center", paddingHorizontal: 20 }}>
         <MemberCard user={user} width={cardW} />
@@ -389,9 +388,6 @@ const styles = StyleSheet.create({
   clubPerks: { paddingHorizontal: 20, marginTop: 26, gap: 4 },
   clubPerk: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(217,200,164,0.2)" },
   clubPerkTxt: { fontFamily: fonts.medium, fontSize: 14, color: colors.onDark },
-  footer: { backgroundColor: colors.night, paddingHorizontal: 22, paddingTop: 44, gap: 14, alignItems: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(217,200,164,0.2)" },
-  footerTxt: { fontFamily: fonts.body, fontSize: 13, color: "rgba(245,240,228,0.7)", lineHeight: 19, textAlign: "center" },
-  footerSmall: { fontFamily: fonts.body, fontSize: 12, color: "rgba(245,240,228,0.45)" },
   errorBox: { marginHorizontal: 20, padding: 18, borderRadius: radius.md, backgroundColor: colors.paper, gap: 12, alignItems: "flex-start" },
   errorTxt: { fontFamily: fonts.medium, color: colors.err },
 });

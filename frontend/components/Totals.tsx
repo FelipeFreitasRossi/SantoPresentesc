@@ -12,8 +12,12 @@ export function Totals({ quote, error }: { quote: Quote | null; error?: string }
     <View style={styles.totals}>
       <Row label="Subtotal" value={money(quote.subtotal_cents)} />
       {quote.coupon_discount_cents > 0 && <Row label={`Cupom ${quote.coupon?.code ?? ""}`} value={`−${money(quote.coupon_discount_cents)}`} green />}
-      {quote.points_discount_cents > 0 && <Row label={`${num(quote.redeem_points)} pontos`} value={`−${money(quote.points_discount_cents)}`} green />}
-      <Row label={`Frete ${quote.shipping_method === "express" ? "expresso" : "padrão"}`} value={quote.shipping_cents ? money(quote.shipping_cents) : "Grátis"} />
+      {quote.reward_points > 0 && <Row label="Resgate Santo Club" value={`${num(quote.reward_points)} pontos`} gold />}
+      {quote.shipping_pending ? (
+        <Row label="Frete" value="calculado no checkout" />
+      ) : (
+        <Row label={`Frete · ${quote.shipping?.name ?? ""}`} value={quote.shipping_cents ? money(quote.shipping_cents) : "Grátis"} green={!quote.shipping_cents} />
+      )}
       <View style={styles.grand}>
         <Text style={styles.grandTxt}>Total</Text>
         <Text style={styles.grandTxt}>{money(quote.total_cents)}</Text>

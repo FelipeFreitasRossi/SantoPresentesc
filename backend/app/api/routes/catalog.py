@@ -71,6 +71,14 @@ async def list_products(
     return {"items": serialize(facet["items"]), "total": total, "page": page, "limit": limit}
 
 
+@router.get("/rewards")
+async def rewards(db: AsyncDatabase = Depends(db_dep)):
+    """Catálogo de resgate do Santo Club: peças que podem ser trocadas por pontos."""
+    docs = [p async for p in db.products.find({"active": True, "points_price": {"$gt": 0}, "stock": {"$gt": 0}})
+            .sort("points_price", 1).limit(60)]
+    return serialize(docs)
+
+
 @router.get("/products/{slug}")
 async def product_detail(slug: str, db: AsyncDatabase = Depends(db_dep)):
     p = await db.products.find_one({"slug": slug, "active": True})

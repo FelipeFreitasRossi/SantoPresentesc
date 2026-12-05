@@ -8,7 +8,7 @@ interface AuthContextValue {
   user: User | null;
   ready: boolean;
   login(email: string, password: string): Promise<User>;
-  register(data: { name: string; email: string; password: string; phone?: string | null }): Promise<User>;
+  register(data: { name: string; email: string; password: string; phone?: string | null; cpf: string; birth_date: string }): Promise<User>;
   logout(): Promise<void>;
   refresh(): Promise<void>;
   updateProfile(data: { name?: string; phone?: string | null }): Promise<void>;
@@ -26,8 +26,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (await tokenStore.get()) {
         try {
           setUser(await api.me());
-        } catch {
-          await tokenStore.set(null);
+        } catch (e: any) {
+          // só desloga se o servidor recusar o token; sem conexão, mantém a sessão para tentar de novo depois
+          if (e?.status === 401 || e?.status === 403) await tokenStore.set(null);
         }
       }
       setReady(true);
@@ -42,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
-  const register = useCallback(async (data: { name: string; email: string; password: string; phone?: string | null }) => {
+  const register = useCallback(async (data: { name: string; email: string; password: string; phone?: string | null; cpf: string; birth_date: string }) => {
     const res = await api.register({ ...data, name: data.name.trim(), email: data.email.trim() });
     await tokenStore.set(res.token);
     setUser(res.user);

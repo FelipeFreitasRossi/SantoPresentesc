@@ -24,7 +24,8 @@ async def main() -> None:
         doc = {**p, "active": True}
         await db.products.update_one(
             {"slug": p["slug"]},
-            {"$set": doc, "$setOnInsert": {"sold_count": 0, "created_at": base - timedelta(days=i)}},
+            {"$set": doc, "$unset": {"variants": ""},
+             "$setOnInsert": {"sold_count": 0, "created_at": base - timedelta(days=i)}},
             upsert=True)
 
     for c in DATA["coupons"]:

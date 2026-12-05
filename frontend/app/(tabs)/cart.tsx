@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/Icon";
 import { Totals } from "@/components/Totals";
-import { Button, EmptyState, QtyStepper, Segmented, Skeleton, SmartImage } from "@/components/ui";
+import { Button, EmptyState, QtyStepper, Skeleton, SmartImage } from "@/components/ui";
 import { colors, fonts, radius } from "@/constants/theme";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
@@ -51,8 +51,7 @@ export default function CartScreen() {
   };
 
   const lp = user?.loyalty;
-  const maxRedeem = quote?.max_redeem_points ?? 0;
-  const minRedeem = lp?.rules.min_redeem ?? 100;
+  const pointsShort = !!lp && cart.rewardPoints > lp.points;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
@@ -90,49 +89,31 @@ export default function CartScreen() {
           <View style={styles.club}>
             {!user ? (
               <>
-                <Text style={styles.clubTxt}>Entre na sua conta para <Text style={styles.b}>acumular e usar pontos</Text> do Santo Club.</Text>
+                <Text style={styles.clubTxt}>Entre na sua conta para <Text style={styles.b}>acumular pontos</Text> e trocá-los por peças da loja.</Text>
                 <Button title="Entrar" small variant="outline" onPress={() => router.push("/auth")} style={{ alignSelf: "flex-start", marginTop: 10 }} />
               </>
-            ) : maxRedeem > 0 ? (
+            ) : (
               <>
                 <View style={styles.clubHead}>
-                  <Text style={styles.clubTxt}>Usar pontos <Text style={styles.b}>({num(lp!.points)} disponíveis)</Text></Text>
-                  <Toggle
-                    value={cart.options.redeem > 0}
-                    onChange={(on) => cart.setOptions({ redeem: on ? Math.floor(maxRedeem / 100) * 100 : 0 })}
-                  />
+                  <Text style={styles.clubTxt}>
+                    Santo Club · <Text style={styles.b}>{num(lp!.points)} pontos</Text>
+                  </Text>
+                  <Pressable onPress={() => router.push("/rewards")} hitSlop={8}>
+                    <Text style={styles.clubLink}>Ver resgates</Text>
+                  </Pressable>
                 </View>
-                {cart.options.redeem > 0 && (
-                  <View style={styles.redeemRow}>
-                    <QtyStepper
-                      value={cart.options.redeem / 100}
-                      min={Math.ceil(minRedeem / 100)}
-                      max={Math.floor(maxRedeem / 100)}
-                      onChange={(v) => cart.setOptions({ redeem: v * 100 })}
-                    />
-                    <Text style={styles.clubTxt}>
-                      {num(cart.options.redeem)} pts = <Text style={styles.b}>{money(cart.options.redeem * lp!.rules.point_value_cents)}</Text>
-                    </Text>
-                  </View>
+                {cart.rewardPoints > 0 ? (
+                  <Text style={[styles.clubTxt, { marginTop: 6, color: cart.rewardPoints > lp!.points ? colors.err : colors.ink }]}>
+                    {cart.rewardPoints > lp!.points
+                      ? `Os resgates somam ${num(cart.rewardPoints)} pontos — faltam ${num(cart.rewardPoints - lp!.points)}. Remova uma peça resgatada para continuar.`
+                      : `Resgates nesta sacola: ${num(cart.rewardPoints)} pontos. Sobram ${num(lp!.points - cart.rewardPoints)}.`}
+                  </Text>
+                ) : (
+                  <Text style={[styles.clubTxt, { marginTop: 6, color: colors.muted }]}>Seus pontos são trocados por peças da loja — nunca por desconto em dinheiro.</Text>
                 )}
               </>
-            ) : (
-              <Text style={styles.clubTxt}>
-                Você tem <Text style={styles.b}>{num(lp!.points)} pontos</Text>.{" "}
-                {lp!.points < minRedeem ? `O resgate começa em ${minRedeem} pontos.` : "Adicione mais peças para usar seus pontos."}
-              </Text>
             )}
           </View>
-
-          <Text style={styles.label}>ENTREGA</Text>
-          <Segmented
-            value={cart.options.shipping}
-            onChange={(v) => { haptic.select(); cart.setOptions({ shipping: v }); }}
-            options={[
-              { value: "standard", label: "Padrão", hint: "5 a 8 dias úteis" },
-              { value: "express", label: "Expressa", hint: "1 a 3 dias úteis" },
-            ]}
-          />
 
           <Totals quote={quote} error={error} />
         </View>
@@ -143,7 +124,7 @@ export default function CartScreen() {
           <Text style={styles.bottomLbl}>Total</Text>
           {quote && !loading ? <Text style={styles.bottomTotal}>{money(quote.total_cents)}</Text> : <Skeleton style={{ height: 24, width: 110, marginTop: 2 }} />}
         </View>
-        <Button title="Finalizar compra" onPress={goCheckout} disabled={!quote} style={{ flex: 1.4 }} />
+        <Button title="Finalizar compra" onPress={goCheckout} disabled={!quote || pointsShort} style={{ flex: 1.4 }} />
       </View>
     </View>
   );
@@ -187,19 +168,32 @@ function LineRow({ line, onRemove }: { line: CartLine; onRemove: () => void }) {
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.lineName} numberOfLines={2}>{line.name}</Text>
         {line.variant && <Text style={styles.lineMeta}>Tamanho {line.variant}</Text>}
-        <Text style={styles.lineMeta}>{money(line.price_cents)} cada</Text>
+        {line.reward ? (
+          <View style={styles.rewardTag}>
+            <Icon name="star" size={11} color={colors.gold} />
+            <Text style={styles.rewardTagTxt}>RESGATE · {num(line.points_price ?? 0)} pts cada</Text>
+          </View>
+        ) : (
+          <Text style={styles.lineMeta}>{money(line.price_cents)} cada</Text>
+        )}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
-          <QtyStepper
-            value={line.qty}
-            max={Math.min(line.stock, 20)}
-            onChange={(v) => cart.setQty(line.key, v)}
-          />
+          {line.stock > 0 ? (
+            <QtyStepper
+              value={line.qty}
+              max={Math.max(1, Math.min(line.stock, 20))}
+              onChange={(v) => cart.setQty(line.key, v)}
+            />
+          ) : (
+            <Text style={[styles.lineMeta, { color: colors.err }]}>Esgotado · remova para continuar</Text>
+          )}
           <Pressable onPress={remove} hitSlop={10} accessibilityLabel={`Remover ${line.name}`}>
             <Icon name="trash" size={19} color={colors.muted} />
           </Pressable>
         </View>
       </View>
-      <Text style={styles.lineTotal}>{money(line.price_cents * line.qty)}</Text>
+      <Text style={[styles.lineTotal, line.reward && { color: colors.gold }]}>
+        {line.reward ? `${num((line.points_price ?? 0) * line.qty)} pts` : money(line.price_cents * line.qty)}
+      </Text>
     </Animated.View>
   );
 }
@@ -223,20 +217,6 @@ function FreeShipping({ subtotal, freeFrom }: { subtotal: number; freeFrom: numb
         <Animated.View style={[styles.shipFill, { width: w.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }) }]} />
       </View>
     </View>
-  );
-}
-
-function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
-  const v = useRef(new Animated.Value(value ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.spring(v, { toValue: value ? 1 : 0, friction: 7, useNativeDriver: false }).start();
-  }, [value, v]);
-  return (
-    <Pressable onPress={() => { haptic.select(); onChange(!value); }} accessibilityRole="switch" accessibilityState={{ checked: value }} hitSlop={8}>
-      <Animated.View style={[styles.toggle, { backgroundColor: v.interpolate({ inputRange: [0, 1], outputRange: [colors.line, colors.primary] }) }]}>
-        <Animated.View style={[styles.knob, { transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [2, 22] }) }] }]} />
-      </Animated.View>
-    </Pressable>
   );
 }
 
@@ -265,9 +245,9 @@ const styles = StyleSheet.create({
   club: { marginTop: 18, padding: 16, borderRadius: radius.md, borderWidth: 1, borderStyle: "dashed", borderColor: colors.gold, backgroundColor: "rgba(168,132,79,0.06)" },
   clubHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   clubTxt: { fontFamily: fonts.medium, fontSize: 13.5, color: colors.ink, lineHeight: 19, flexShrink: 1 },
-  redeemRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12 },
-  toggle: { width: 48, height: 28, borderRadius: 14, justifyContent: "center" },
-  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.white },
+  clubLink: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1, color: colors.primary, textTransform: "uppercase" },
+  rewardTag: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, backgroundColor: "rgba(168,132,79,0.12)", marginTop: 2 },
+  rewardTagTxt: { fontFamily: fonts.bold, fontSize: 10.5, letterSpacing: 0.8, color: colors.gold },
   totals: { marginTop: 22, gap: 8 },
   row: { flexDirection: "row", justifyContent: "space-between" },
   rowTxt: { fontFamily: fonts.medium, fontSize: 14 },

@@ -1,62 +1,443 @@
 {
-  "_comment": "Catálogo de EXEMPLO. Substitua nomes, preços (em centavos), estoque e fotos pelos produtos reais da loja antes de publicar. As variações são os tamanhos.",
-  "categories": [
-    {"slug": "oversized", "name": "Oversized", "order": 1, "tagline": "Caimento amplo, fé em destaque", "image": "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=900&q=80&auto=format&fit=crop"},
-    {"slug": "camisetas", "name": "Camisetas Estampadas", "order": 2, "tagline": "Estampas que evangelizam", "image": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=80&auto=format&fit=crop"},
-    {"slug": "moletons", "name": "Moletons", "order": 3, "tagline": "Conforto para os dias frios", "image": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=80&auto=format&fit=crop"},
-    {"slug": "babylooks", "name": "Babylooks", "order": 4, "tagline": "Delicadeza com propósito", "image": "https://images.unsplash.com/photo-1554568218-0f1715e72254?w=900&q=80&auto=format&fit=crop"}
-  ],
-  "products": [
-    {"slug": "oversized-sagrado-coracao", "name": "Oversized Sagrado Coração", "category_slug": "oversized",
-     "description": "Camiseta oversized com estampa do Sagrado Coração de Jesus nas costas e pequeno bordado no peito. Modelagem ampla, ombro caído.",
-     "price_cents": 12990, "promo_price_cents": 10990, "stock": 40, "featured": true, "variants": ["P", "M", "G", "GG", "XG"],
-     "images": ["https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "oversized-totus-tuus", "name": "Oversized Totus Tuus", "category_slug": "oversized",
-     "description": "Oversized com o lema mariano de São João Paulo II em tipografia clássica. Ideal para o dia a dia e encontros de jovens.",
-     "price_cents": 12990, "promo_price_cents": null, "stock": 32, "featured": true, "variants": ["P", "M", "G", "GG", "XG"],
-     "images": ["https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "oversized-pax-et-bonum", "name": "Oversized Pax et Bonum", "category_slug": "oversized",
-     "description": "Inspirada na saudação franciscana, com Tau estampado e acabamento lavado.",
-     "price_cents": 13490, "promo_price_cents": null, "stock": 5, "featured": false, "variants": ["M", "G", "GG"],
-     "images": ["https://images.unsplash.com/photo-1622445275463-afa2ab738c34?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "camiseta-sao-miguel-arcanjo", "name": "Camiseta São Miguel Arcanjo", "category_slug": "camisetas",
-     "description": "Estampa frontal de São Miguel Arcanjo em traço de gravura, com a oração em latim nas costas.",
-     "price_cents": 8990, "promo_price_cents": 7490, "stock": 50, "featured": true, "variants": ["P", "M", "G", "GG", "XG"],
-     "images": ["https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "camiseta-ave-maria", "name": "Camiseta Ave Maria", "category_slug": "camisetas",
-     "description": "Camiseta com a Ave Maria em letras manuscritas e coroa de doze estrelas.",
-     "price_cents": 8990, "promo_price_cents": null, "stock": 45, "featured": false, "variants": ["P", "M", "G", "GG", "XG"],
-     "images": ["https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "camiseta-fiat-voluntas-tua", "name": "Camiseta Fiat Voluntas Tua", "category_slug": "camisetas",
-     "description": "\"Seja feita a vossa vontade\" em estampa minimalista. Gola careca reforçada.",
-     "price_cents": 8490, "promo_price_cents": null, "stock": 28, "featured": false, "variants": ["P", "M", "G", "GG"],
-     "images": ["https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "moletom-ad-maiorem-dei-gloriam", "name": "Moletom Ad Maiorem Dei Gloriam", "category_slug": "moletons",
-     "description": "Moletom canguru com capuz, bolso frontal e o lema inaciano bordado na manga.",
-     "price_cents": 22990, "promo_price_cents": 19990, "stock": 18, "featured": true, "variants": ["P", "M", "G", "GG", "XG"],
-     "images": ["https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "moletom-terco", "name": "Moletom Terço", "category_slug": "moletons",
-     "description": "Moletom com estampa de terço que contorna o pescoço. Interior flanelado.",
-     "price_cents": 21990, "promo_price_cents": null, "stock": 4, "featured": false, "variants": ["M", "G", "GG"],
-     "images": ["https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "moletom-careca-miserere", "name": "Moletom Careca Miserere", "category_slug": "moletons",
-     "description": "Moletom gola careca com o Salmo 51 em latim. Punhos e barra canelados.",
-     "price_cents": 19990, "promo_price_cents": null, "stock": 14, "featured": false, "variants": ["P", "M", "G", "GG", "XG"],
-     "images": ["https://images.unsplash.com/photo-1578768079052-aa76e52ff62e?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "babylook-nossa-senhora-aparecida", "name": "Babylook Nossa Senhora Aparecida", "category_slug": "babylooks",
-     "description": "Babylook com ilustração delicada da Padroeira do Brasil e acabamento em manga curta.",
-     "price_cents": 7990, "promo_price_cents": 6990, "stock": 36, "featured": true, "variants": ["P", "M", "G", "GG"],
-     "images": ["https://images.unsplash.com/photo-1554568218-0f1715e72254?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "babylook-cheia-de-graca", "name": "Babylook Cheia de Graça", "category_slug": "babylooks",
-     "description": "\"Cheia de graça\" em lettering com flores. Modelagem acinturada.",
-     "price_cents": 7990, "promo_price_cents": null, "stock": 30, "featured": false, "variants": ["P", "M", "G", "GG"],
-     "images": ["https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?w=900&q=80&auto=format&fit=crop"]},
-    {"slug": "babylook-rosa-mistica", "name": "Babylook Rosa Mística", "category_slug": "babylooks",
-     "description": "Babylook com três rosas estampadas, homenagem a Nossa Senhora Rosa Mística.",
-     "price_cents": 8490, "promo_price_cents": null, "stock": 3, "featured": false, "variants": ["P", "M", "G"],
-     "images": ["https://images.unsplash.com/photo-1485462537746-965f33f7f6a7?w=900&q=80&auto=format&fit=crop"]}
-  ],
-  "coupons": [
-    {"code": "BEMVINDO10", "percent_off": 10, "min_subtotal_cents": 10000, "max_uses": null, "active": true}
-  ]
+ "_comment": "Catálogo de EXEMPLO. Substitua pelas peças reais pelo painel administrativo do app (ou edite aqui). Preços em centavos; estoque por tamanho em 'sizes'; peso em gramas para o frete.",
+ "categories": [
+  {
+   "slug": "oversized",
+   "name": "Oversized",
+   "order": 1,
+   "tagline": "Caimento amplo, fé em destaque",
+   "image": "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=900&q=80&auto=format&fit=crop"
+  },
+  {
+   "slug": "camisetas",
+   "name": "Camisetas Estampadas",
+   "order": 2,
+   "tagline": "Estampas que evangelizam",
+   "image": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=80&auto=format&fit=crop"
+  },
+  {
+   "slug": "moletons",
+   "name": "Moletons",
+   "order": 3,
+   "tagline": "Conforto para os dias frios",
+   "image": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=80&auto=format&fit=crop"
+  },
+  {
+   "slug": "babylooks",
+   "name": "Babylooks",
+   "order": 4,
+   "tagline": "Delicadeza com propósito",
+   "image": "https://images.unsplash.com/photo-1554568218-0f1715e72254?w=900&q=80&auto=format&fit=crop"
+  }
+ ],
+ "products": [
+  {
+   "slug": "oversized-sagrado-coracao",
+   "name": "Oversized Sagrado Coração",
+   "category_slug": "oversized",
+   "description": "Camiseta oversized com estampa do Sagrado Coração de Jesus nas costas e pequeno bordado no peito. Modelagem ampla, ombro caído.",
+   "price_cents": 12990,
+   "promo_price_cents": 10990,
+   "stock": 40,
+   "featured": true,
+   "images": [
+    "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "P",
+     "stock": 8
+    },
+    {
+     "size": "M",
+     "stock": 8
+    },
+    {
+     "size": "G",
+     "stock": 8
+    },
+    {
+     "size": "GG",
+     "stock": 8
+    },
+    {
+     "size": "XG",
+     "stock": 8
+    }
+   ],
+   "weight_g": 320
+  },
+  {
+   "slug": "oversized-totus-tuus",
+   "name": "Oversized Totus Tuus",
+   "category_slug": "oversized",
+   "description": "Oversized com o lema mariano de São João Paulo II em tipografia clássica. Ideal para o dia a dia e encontros de jovens.",
+   "price_cents": 12990,
+   "promo_price_cents": null,
+   "stock": 25,
+   "featured": true,
+   "images": [
+    "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "P",
+     "stock": 0
+    },
+    {
+     "size": "M",
+     "stock": 7
+    },
+    {
+     "size": "G",
+     "stock": 6
+    },
+    {
+     "size": "GG",
+     "stock": 6
+    },
+    {
+     "size": "XG",
+     "stock": 6
+    }
+   ],
+   "weight_g": 320
+  },
+  {
+   "slug": "oversized-pax-et-bonum",
+   "name": "Oversized Pax et Bonum",
+   "category_slug": "oversized",
+   "description": "Inspirada na saudação franciscana, com Tau estampado e acabamento lavado.",
+   "price_cents": 13490,
+   "promo_price_cents": null,
+   "stock": 5,
+   "featured": false,
+   "images": [
+    "https://images.unsplash.com/photo-1622445275463-afa2ab738c34?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "M",
+     "stock": 2
+    },
+    {
+     "size": "G",
+     "stock": 2
+    },
+    {
+     "size": "GG",
+     "stock": 1
+    }
+   ],
+   "weight_g": 320
+  },
+  {
+   "slug": "camiseta-sao-miguel-arcanjo",
+   "name": "Camiseta São Miguel Arcanjo",
+   "category_slug": "camisetas",
+   "description": "Estampa frontal de São Miguel Arcanjo em traço de gravura, com a oração em latim nas costas.",
+   "price_cents": 8990,
+   "promo_price_cents": 7490,
+   "stock": 50,
+   "featured": true,
+   "images": [
+    "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "P",
+     "stock": 10
+    },
+    {
+     "size": "M",
+     "stock": 10
+    },
+    {
+     "size": "G",
+     "stock": 10
+    },
+    {
+     "size": "GG",
+     "stock": 10
+    },
+    {
+     "size": "XG",
+     "stock": 10
+    }
+   ],
+   "weight_g": 220
+  },
+  {
+   "slug": "camiseta-ave-maria",
+   "name": "Camiseta Ave Maria",
+   "category_slug": "camisetas",
+   "description": "Camiseta com a Ave Maria em letras manuscritas e coroa de doze estrelas.",
+   "price_cents": 8990,
+   "promo_price_cents": null,
+   "stock": 45,
+   "featured": false,
+   "images": [
+    "https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "P",
+     "stock": 9
+    },
+    {
+     "size": "M",
+     "stock": 9
+    },
+    {
+     "size": "G",
+     "stock": 9
+    },
+    {
+     "size": "GG",
+     "stock": 9
+    },
+    {
+     "size": "XG",
+     "stock": 9
+    }
+   ],
+   "weight_g": 220,
+   "points_price": 950
+  },
+  {
+   "slug": "camiseta-fiat-voluntas-tua",
+   "name": "Camiseta Fiat Voluntas Tua",
+   "category_slug": "camisetas",
+   "description": "\"Seja feita a vossa vontade\" em estampa minimalista. Gola careca reforçada.",
+   "price_cents": 8490,
+   "promo_price_cents": null,
+   "stock": 28,
+   "featured": false,
+   "images": [
+    "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "P",
+     "stock": 7
+    },
+    {
+     "size": "M",
+     "stock": 7
+    },
+    {
+     "size": "G",
+     "stock": 7
+    },
+    {
+     "size": "GG",
+     "stock": 7
+    }
+   ],
+   "weight_g": 220,
+   "points_price": 900
+  },
+  {
+   "slug": "moletom-ad-maiorem-dei-gloriam",
+   "name": "Moletom Ad Maiorem Dei Gloriam",
+   "category_slug": "moletons",
+   "description": "Moletom canguru com capuz, bolso frontal e o lema inaciano bordado na manga.",
+   "price_cents": 22990,
+   "promo_price_cents": 19990,
+   "stock": 18,
+   "featured": true,
+   "images": [
+    "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "P",
+     "stock": 4
+    },
+    {
+     "size": "M",
+     "stock": 4
+    },
+    {
+     "size": "G",
+     "stock": 4
+    },
+    {
+     "size": "GG",
+     "stock": 3
+    },
+    {
+     "size": "XG",
+     "stock": 3
+    }
+   ],
+   "weight_g": 650
+  },
+  {
+   "slug": "moletom-terco",
+   "name": "Moletom Terço",
+   "category_slug": "moletons",
+   "description": "Moletom com estampa de terço que contorna o pescoço. Interior flanelado.",
+   "price_cents": 21990,
+   "promo_price_cents": null,
+   "stock": 4,
+   "featured": false,
+   "images": [
+    "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "M",
+     "stock": 2
+    },
+    {
+     "size": "G",
+     "stock": 1
+    },
+    {
+     "size": "GG",
+     "stock": 1
+    }
+   ],
+   "weight_g": 650
+  },
+  {
+   "slug": "moletom-careca-miserere",
+   "name": "Moletom Careca Miserere",
+   "category_slug": "moletons",
+   "description": "Moletom gola careca com o Salmo 51 em latim. Punhos e barra canelados.",
+   "price_cents": 19990,
+   "promo_price_cents": null,
+   "stock": 14,
+   "featured": false,
+   "images": [
+    "https://images.unsplash.com/photo-1578768079052-aa76e52ff62e?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "P",
+     "stock": 3
+    },
+    {
+     "size": "M",
+     "stock": 3
+    },
+    {
+     "size": "G",
+     "stock": 3
+    },
+    {
+     "size": "GG",
+     "stock": 3
+    },
+    {
+     "size": "XG",
+     "stock": 2
+    }
+   ],
+   "weight_g": 650
+  },
+  {
+   "slug": "babylook-nossa-senhora-aparecida",
+   "name": "Babylook Nossa Senhora Aparecida",
+   "category_slug": "babylooks",
+   "description": "Babylook com ilustração delicada da Padroeira do Brasil e acabamento em manga curta.",
+   "price_cents": 7990,
+   "promo_price_cents": 6990,
+   "stock": 36,
+   "featured": true,
+   "images": [
+    "https://images.unsplash.com/photo-1554568218-0f1715e72254?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "P",
+     "stock": 9
+    },
+    {
+     "size": "M",
+     "stock": 9
+    },
+    {
+     "size": "G",
+     "stock": 9
+    },
+    {
+     "size": "GG",
+     "stock": 9
+    }
+   ],
+   "weight_g": 180
+  },
+  {
+   "slug": "babylook-cheia-de-graca",
+   "name": "Babylook Cheia de Graça",
+   "category_slug": "babylooks",
+   "description": "\"Cheia de graça\" em lettering com flores. Modelagem acinturada.",
+   "price_cents": 7990,
+   "promo_price_cents": null,
+   "stock": 30,
+   "featured": false,
+   "images": [
+    "https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "P",
+     "stock": 8
+    },
+    {
+     "size": "M",
+     "stock": 8
+    },
+    {
+     "size": "G",
+     "stock": 7
+    },
+    {
+     "size": "GG",
+     "stock": 7
+    }
+   ],
+   "weight_g": 180,
+   "points_price": 850
+  },
+  {
+   "slug": "babylook-rosa-mistica",
+   "name": "Babylook Rosa Mística",
+   "category_slug": "babylooks",
+   "description": "Babylook com três rosas estampadas, homenagem a Nossa Senhora Rosa Mística.",
+   "price_cents": 8490,
+   "promo_price_cents": null,
+   "stock": 3,
+   "featured": false,
+   "images": [
+    "https://images.unsplash.com/photo-1485462537746-965f33f7f6a7?w=900&q=80&auto=format&fit=crop"
+   ],
+   "sizes": [
+    {
+     "size": "P",
+     "stock": 1
+    },
+    {
+     "size": "M",
+     "stock": 1
+    },
+    {
+     "size": "G",
+     "stock": 1
+    }
+   ],
+   "weight_g": 180
+  }
+ ],
+ "coupons": [
+  {
+   "code": "BEMVINDO10",
+   "percent_off": 10,
+   "min_subtotal_cents": 10000,
+   "max_uses": null,
+   "active": true
+  }
+ ]
 }

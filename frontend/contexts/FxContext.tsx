@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/Icon";
 import { colors, fonts, shadow } from "@/constants/theme";
+import { resolveImage } from "@/services/config";
 import { haptic } from "@/services/haptics";
 
 export interface Rect { x: number; y: number; width: number; height: number }
@@ -112,7 +113,7 @@ export function FxProvider({ children }: { children: ReactNode }) {
         >
           <View style={styles.toast}>
             {toastItem.image ? (
-              <ExpoImage source={{ uri: toastItem.image }} style={styles.toastImg} contentFit="cover" />
+              <ExpoImage source={{ uri: resolveImage(toastItem.image) }} style={styles.toastImg} contentFit="cover" />
             ) : (
               <View style={[styles.toastIc, toastItem.type === "err" && { backgroundColor: colors.err }]}>
                 {toastItem.type === "err" ? <Text style={styles.bang}>!</Text> : <Icon name="check" size={16} color={colors.ink} strokeWidth={2.6} />}
@@ -161,7 +162,7 @@ function FlyingItem({ flyer }: { flyer: Flyer }) {
       ]}
     >
       {flyer.image ? (
-        <ExpoImage source={{ uri: flyer.image }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <ExpoImage source={{ uri: resolveImage(flyer.image) }} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.primary }]} />
       )}

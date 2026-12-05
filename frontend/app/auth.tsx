@@ -10,6 +10,7 @@ import { Button, Field } from "@/components/ui";
 import { colors, fonts } from "@/constants/theme";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFx } from "@/contexts/FxContext";
+import { birthError, birthToIso, cpfError, maskCpf, maskDate, onlyDigits } from "@/services/cpf";
 import { firstName } from "@/services/format";
 import { haptic } from "@/services/haptics";
 
@@ -36,6 +37,8 @@ export default function AuthScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [birth, setBirth] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState(params.note ?? "");
@@ -55,18 +58,25 @@ export default function AuthScreen() {
   const submit = async () => {
     setError("");
     const b = new Set<string>();
-    if (tab === "register" && name.trim().length < 2) b.add("name");
+    if (tab === "register" && name.trim().split(/\s+/).length < 2) b.add("name");
+    if (tab === "register" && cpfError(cpf)) b.add("cpf");
+    if (tab === "register" && birthError(birth)) b.add("birth");
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) b.add("email");
     if (tab === "register" ? password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password) : !password) b.add("password");
     setBad(b);
     if (b.size) {
-      setError(tab === "register" && b.has("password") ? "A senha precisa ter 8+ caracteres, com letras e números." : "Confira os campos destacados.");
+      setError(
+        b.has("cpf") ? cpfError(cpf)! :
+        b.has("birth") ? birthError(birth)! :
+        b.has("name") ? "Informe seu nome completo, como no documento." :
+        tab === "register" && b.has("password") ? "A senha precisa ter 8+ caracteres, com letras e números." : "Confira os campos destacados.",
+      );
       haptic.error();
       return;
     }
     setLoading(true);
     try {
-      const user = tab === "login" ? await login(email, password) : await register({ name, email, password, phone: phone.trim() || null });
+      const user = tab === "login" ? await login(email, password) : await register({ name, email, password, phone: phone.trim() || null, cpf: onlyDigits(cpf), birth_date: birthToIso(birth)! });
       haptic.success();
       fx.toast(
         tab === "register"
@@ -112,7 +122,14 @@ export default function AuthScreen() {
 
           <Animated.View style={{ gap: 12, opacity: pane, transform: [{ translateY: pane.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
             {tab === "register" && (
-              <Field label="Nome completo" value={name} onChangeText={setName} autoComplete="name" textContentType="name" error={bad.has("name")} />
+              <>
+                <Field label="Nome completo (como no documento)" value={name} onChangeText={setName} autoComplete="name" textContentType="name" error={bad.has("name")} />
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <Field label="CPF" value={cpf} onChangeText={(v) => setCpf(maskCpf(v))} keyboardType="number-pad" maxLength={14} error={bad.has("cpf")} style={{ flex: 1 }} />
+                  <Field label="Nascimento" value={birth} onChangeText={(v) => setBirth(maskDate(v))} keyboardType="number-pad" maxLength={10} error={bad.has("birth")} style={{ flex: 1 }} />
+                </View>
+                <Text style={styles.cpfNote}>Seu CPF é conferido e só pode estar em uma conta. Usamos para a nota fiscal e o pagamento.</Text>
+              </>
             )}
             <Field
               label="E-mail" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none"
@@ -147,6 +164,11 @@ export default function AuthScreen() {
                 <Text style={styles.meterTxt}>{STRENGTH[s]}</Text>
               </View>
             )}
+            {tab === "login" && (
+              <Pressable onPress={() => router.push({ pathname: "/forgot-password", params: { email: email.trim() } })} style={{ alignSelf: "flex-end" }} hitSlop={8}>
+                <Text style={styles.forgot}>Esqueci minha senha</Text>
+              </Pressable>
+            )}
             {!!error && <Text style={styles.error}>{error}</Text>}
             <Button
               title={tab === "login" ? "Entrar" : "Criar conta e ganhar 100 pontos"}
@@ -154,6 +176,13 @@ export default function AuthScreen() {
               loading={loading}
               style={{ marginTop: 6 }}
             />
+            {tab === "register" && (
+              <Text style={styles.consent}>
+                Ao criar a conta você concorda com os{" "}
+                <Text style={styles.consentLink} onPress={() => router.push("/legal/termos")}>Termos de uso</Text> e a{" "}
+                <Text style={styles.consentLink} onPress={() => router.push("/legal/privacidade")}>Política de privacidade</Text>.
+              </Text>
+            )}
           </Animated.View>
         </View>
       </ScrollView>
@@ -162,6 +191,7 @@ export default function AuthScreen() {
 }
 
 const styles = StyleSheet.create({
+  cpfNote: { fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.muted, marginTop: -4 },
   hero: { paddingHorizontal: 24, paddingBottom: 30, overflow: "hidden", minHeight: 250 },
   heroMark: { position: "absolute", right: 24, bottom: 22 },
   close: { alignSelf: "flex-start", width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center", marginBottom: 20 },
@@ -180,4 +210,7 @@ const styles = StyleSheet.create({
   bar: { flex: 1, height: 4, borderRadius: 4 },
   meterTxt: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted, marginTop: 4, minHeight: 16 },
   error: { fontFamily: fonts.medium, fontSize: 13, color: colors.err },
+  forgot: { fontFamily: fonts.semibold, fontSize: 13, color: colors.primary },
+  consent: { fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.muted, textAlign: "center" },
+  consentLink: { fontFamily: fonts.semibold, color: colors.primary, textDecorationLine: "underline" },
 });

@@ -1,12 +1,11 @@
 """Santo Club — cartão de fidelidade único.
 
 Todo cliente recebe o mesmo cartão Santo Club ao se cadastrar: não há níveis nem categorias.
-Regras (configuráveis no .env):
-- Bônus de boas-vindas ao criar a conta.
-- A cada R$ 1,00 pago em peças (após descontos, sem frete) o cliente ganha
-  LOYALTY_POINTS_PER_REAL ponto(s). Os pontos só entram quando o pagamento é aprovado.
-- Resgate: cada ponto vale LOYALTY_POINT_VALUE_CENTS; mínimo LOYALTY_MIN_REDEEM pontos;
-  no máximo LOYALTY_MAX_REDEEM_PERCENT% do subtotal com desconto.
+- Bônus de boas-vindas ao criar a conta (LOYALTY_WELCOME_BONUS).
+- A cada R$ 1,00 pago em peças (após cupom, sem frete) o cliente ganha LOYALTY_POINTS_PER_REAL ponto(s).
+  Os pontos só entram quando o pagamento é aprovado. Peças resgatadas com pontos não geram pontos.
+- Os pontos são trocados SOMENTE por produtos do catálogo de resgate (campo `points_price` do produto).
+  Pontos não viram desconto nem dinheiro.
 """
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
@@ -28,18 +27,15 @@ def loyalty_summary(user: dict) -> dict:
     return {
         "points": points,
         "lifetime_points": int(loyalty.get("lifetime_points", 0)),
-        "points_value_cents": points * settings.loyalty_point_value_cents,
         "card": {
             "number": card_number(user["_id"]),
             "holder": user.get("name", ""),
             "member_since": created.isoformat() if created else None,
         },
         "rules": {
-            "point_value_cents": settings.loyalty_point_value_cents,
-            "min_redeem": settings.loyalty_min_redeem,
-            "max_redeem_percent": settings.loyalty_max_redeem_percent,
             "welcome_bonus": settings.loyalty_welcome_bonus,
             "points_per_real": settings.loyalty_points_per_real,
+            "redeem": "products_only",
         },
     }
 
@@ -66,7 +62,8 @@ async def grant(db: AsyncDatabase, user_id: ObjectId, points: int, kind: str, de
     await _log(db, user_id, kind, points, description, order_id)
 
 
-async def reserve_redeem(db: AsyncDatabase, user_id: ObjectId, points: int, order_id: ObjectId) -> bool:
+async def reserve_redeem(db: AsyncDatabase, user_id: ObjectId, points: int, order_id: ObjectId | None,
+                         description: str = "Resgate de produto") -> bool:
     """Debita pontos de forma atômica: só debita se houver saldo."""
     if points <= 0:
         return True
@@ -74,7 +71,7 @@ async def reserve_redeem(db: AsyncDatabase, user_id: ObjectId, points: int, orde
                                     {"$inc": {"loyalty.points": -points}})
     if res.modified_count != 1:
         return False
-    await _log(db, user_id, "redeem", -points, "Resgate em pedido", order_id)
+    await _log(db, user_id, "redeem", -points, description, order_id)
     return True
 
 
@@ -83,3 +80,15 @@ async def refund_redeem(db: AsyncDatabase, user_id: ObjectId, points: int, order
         return
     await db.users.update_one({"_id": user_id}, {"$inc": {"loyalty.points": points}})
     await _log(db, user_id, "refund", points, "Estorno de pontos (pedido cancelado)", order_id)
+
+
+async def adjust(db: AsyncDatabase, user_id: ObjectId, points: int, reason: str) -> bool:
+    """Ajuste manual feito pela loja (cortesia, correção). Débito só se houver saldo."""
+    if points > 0:
+        await db.users.update_one({"_id": user_id}, {"$inc": {"loyalty.points": points, "loyalty.lifetime_points": points}})
+    else:
+        res = await db.users.update_one({"_id": user_id, "loyalty.points": {"$gte": -points}}, {"$inc": {"loyalty.points": points}})
+        if res.modified_count != 1:
+            return False
+    await _log(db, user_id, "adjust", points, reason)
+    return True

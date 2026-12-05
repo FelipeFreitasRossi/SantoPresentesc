@@ -1,4 +1,5 @@
 /* Barra de navegação inferior com indicador animado e contador da sacola que pulsa. */
+import { router, usePathname } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,32 +11,36 @@ import { useFx } from "@/contexts/FxContext";
 import { haptic } from "@/services/haptics";
 import { Icon, type IconName } from "./Icon";
 
-const TABS: Record<string, { label: string; icon: IconName }> = {
-  index: { label: "Início", icon: "home" },
-  shop: { label: "Loja", icon: "grid" },
-  favorites: { label: "Favoritos", icon: "heart" },
-  cart: { label: "Sacola", icon: "bag" },
-  profile: { label: "Perfil", icon: "user" },
-};
+/*
+ * A barra não depende das props internas do navegador de abas (que mudam entre versões do
+ * Expo Router / React Navigation): a aba ativa vem do endereço atual e a troca usa o router.
+ */
+const TABS: { name: string; href: string; label: string; icon: IconName }[] = [
+  { name: "index", href: "/", label: "Início", icon: "home" },
+  { name: "shop", href: "/shop", label: "Loja", icon: "grid" },
+  { name: "favorites", href: "/favorites", label: "Favoritos", icon: "heart" },
+  { name: "cart", href: "/cart", label: "Sacola", icon: "bag" },
+  { name: "profile", href: "/profile", label: "Perfil", icon: "user" },
+];
 
-interface TabBarProps {
-  state: { index: number; routes: { key: string; name: string }[] };
-  navigation: { emit: (e: any) => { defaultPrevented: boolean }; navigate: (name: string) => void };
+function activeTab(pathname: string): number {
+  const i = TABS.findIndex((t) => t.href !== "/" && (pathname === t.href || pathname.startsWith(t.href + "/")));
+  return i >= 0 ? i : 0;
 }
 
-export function TabBar({ state, navigation }: TabBarProps) {
+export function TabBar(_props: unknown) {
   const insets = useSafeAreaInsets();
   const { count } = useCart();
   const { items: favs } = useFavorites();
   const fx = useFx();
   const [width, setWidth] = useState(0);
-  const indicator = useRef(new Animated.Value(state.index)).current;
+  const indicator = useRef(new Animated.Value(0)).current;
   const cartBounce = useRef(new Animated.Value(0)).current;
   const favBounce = useRef(new Animated.Value(0)).current;
   const cartRef = useRef<View>(null);
-  const routes = state.routes.filter((r) => TABS[r.name]);
-  const tabW = width / (routes.length || 1);
-  const activeIdx = routes.findIndex((r) => r.key === state.routes[state.index]?.key);
+  const pathname = usePathname() || "/";
+  const tabW = width / TABS.length;
+  const activeIdx = activeTab(pathname);
 
   useEffect(() => {
     Animated.spring(indicator, { toValue: Math.max(0, activeIdx), friction: 8, tension: 90, useNativeDriver: true }).start();
@@ -79,19 +84,18 @@ export function TabBar({ state, navigation }: TabBarProps) {
           ]}
         />
       )}
-      {routes.map((route) => {
-        const meta = TABS[route.name];
-        const focused = route.key === state.routes[state.index]?.key;
+      {TABS.map((meta, i) => {
+        const route = meta;
+        const focused = i === activeIdx;
         const color = focused ? colors.primary : colors.muted;
         const badge = route.name === "cart" ? count : route.name === "favorites" ? favs.length : 0;
         const anim = route.name === "cart" ? cartBounce : route.name === "favorites" ? favBounce : null;
         const onPress = () => {
-          const ev = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
           haptic.select();
-          if (!focused && !ev.defaultPrevented) navigation.navigate(route.name);
+          if (!focused) router.navigate(meta.href as any);
         };
         return (
-          <Pressable key={route.key} onPress={onPress} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={meta.label}>
+          <Pressable key={meta.name} onPress={onPress} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={meta.label}>
             <Animated.View ref={route.name === "cart" ? cartRef : undefined} collapsable={false} style={anim ? bounceStyle(anim) : undefined}>
               <Icon name={meta.icon} size={23} color={color} fill={focused && meta.icon === "heart" ? colors.primary : "none"} strokeWidth={focused ? 2 : 1.6} />
               {badge > 0 && (

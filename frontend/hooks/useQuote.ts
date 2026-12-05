@@ -32,9 +32,9 @@ export function useQuote() {
       try {
         const q = await api.quote({
           items: payload(),
-          shipping_method: options.shipping,
+          cep: options.cep.replace(/\D/g, "").length === 8 ? options.cep : null,
+          shipping_service: options.shipping,
           coupon_code: options.coupon || null,
-          redeem_points: options.redeem,
         });
         if (id !== reqId.current) return;
         setQuote(q);
@@ -43,13 +43,13 @@ export function useQuote() {
       } catch (e: any) {
         if (id !== reqId.current) return;
         const msg: string = e?.message ?? "Erro ao calcular";
-        if (options.coupon && /cupom/i.test(msg)) {
+        if (options.coupon && /cupo(m|ns)/i.test(msg)) {
           setCouponError(msg);
           setOptions({ coupon: "" });
           return;
         }
-        if (options.redeem && /pontos/i.test(msg)) {
-          setOptions({ redeem: 0 });
+        if (options.shipping && /entrega|transportadora|CEP/i.test(msg)) {
+          setOptions({ shipping: null });
           return;
         }
         setQuote(null);

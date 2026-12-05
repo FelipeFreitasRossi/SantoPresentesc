@@ -17,6 +17,9 @@ if not exist .venv (
   .venv\Scripts\python -m scripts.seed
 )
 
+echo Conferindo dependencias do Python...
+.venv\Scripts\pip install -q -r requirements.txt
+
 echo API em http://localhost:8000  (docs: http://localhost:8000/docs)
 .venv\Scripts\uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 pause

@@ -33,7 +33,7 @@ const LIMIT = 12;
 export default function ShopScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const params = useLocalSearchParams<{ category?: string; focus?: string }>();
+  const params = useLocalSearchParams<{ category?: string; focus?: string; t?: string }>();
   const inputRef = useRef<TextInput>(null);
 
   const [categories, setCategories] = useState<Category[]>(cachedCategories() ?? []);
@@ -64,7 +64,7 @@ export default function ShopScreen() {
   // Navegação vinda da Home com categoria ou foco na busca
   useEffect(() => {
     if (params.category !== undefined) setCategory(params.category);
-  }, [params.category]);
+  }, [params.category, params.t]);
   useEffect(() => {
     if (params.focus) setTimeout(() => inputRef.current?.focus(), 400);
   }, [params.focus]);

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { HeartButton } from "@/components/HeartButton";
+import { RewardButton } from "@/components/RewardButton";
 import { Icon } from "@/components/Icon";
 import { CATEGORY_LABEL, ProductCard } from "@/components/ProductCard";
 import { Button, QtyStepper, Skeleton, SmartImage } from "@/components/ui";
@@ -46,7 +47,7 @@ export default function ProductScreen() {
       const r = await api.product(String(slug));
       setProduct(r.product);
       setRelated(r.related);
-      setSize(r.product.variants.length === 1 ? r.product.variants[0] : null);
+      setSize(r.product.sizes?.length === 1 && r.product.sizes[0].stock > 0 ? r.product.sizes[0].size : null);
       setQty(1);
       setPage(0);
       scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -99,7 +100,8 @@ export default function ProductScreen() {
   const p = product;
   const price = p ? priceOf(p) : 0;
   const pct = p ? discountPct(p) : 0;
-  const sizes = p ? [...p.variants].sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b)) : [];
+  const sizes = p ? [...(p.sizes ?? [])].sort((a, b) => SIZE_ORDER.indexOf(a.size) - SIZE_ORDER.indexOf(b.size)) : [];
+  const selectedStock = p ? (sizes.length ? sizes.find((s) => s.size === size)?.stock ?? null : p.stock) : 0;
   const images = p?.images?.length ? p.images : [undefined];
 
   return (
@@ -168,17 +170,33 @@ export default function ProductScreen() {
                     style={[styles.sizes, { transform: [{ translateX: sizeShake.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] }) }] }]}
                   >
                     {sizes.map((s) => (
-                      <SizeChip key={s} label={s} selected={size === s} onPress={() => { setSize(s); setSizeMsg(""); haptic.select(); }} />
+                      <SizeChip
+                        key={s.size}
+                        label={s.size}
+                        selected={size === s.size}
+                        disabled={s.stock === 0}
+                        onPress={() => {
+                          if (s.stock === 0) {
+                            haptic.error();
+                            setSizeMsg(`Tamanho ${s.size} esgotado no momento`);
+                            return;
+                          }
+                          setSize(s.size);
+                          setQty((q) => Math.min(q, s.stock));
+                          setSizeMsg("");
+                          haptic.select();
+                        }}
+                      />
                     ))}
                   </Animated.View>
                   {!!sizeMsg && <Text style={styles.sizeMsg}>{sizeMsg}</Text>}
                 </View>
               )}
 
-              <StockLine stock={p.stock} />
+              <StockLine stock={selectedStock ?? p.stock} chooseSize={sizes.length > 0 && !size} />
 
               <View style={styles.buyRow}>
-                <QtyStepper value={qty} onChange={setQty} max={Math.max(1, Math.min(p.stock, 20))} big />
+                <QtyStepper value={qty} onChange={setQty} max={Math.max(1, Math.min(selectedStock ?? p.stock, 20))} big />
                 <AddToCartButton
                   product={p}
                   imageRef={imageRef}
@@ -191,6 +209,13 @@ export default function ProductScreen() {
                 />
                 <HeartButton product={p} size={54} bordered />
               </View>
+              <RewardButton
+                product={p}
+                imageRef={imageRef}
+                variant={size}
+                needsVariant={sizes.length > 0 && !size}
+                onMissingVariant={missingSize}
+              />
 
               <Text style={styles.label}>DESCRIÇÃO</Text>
               <Text style={styles.desc}>{p.description}</Text>
@@ -228,13 +253,13 @@ export default function ProductScreen() {
   );
 }
 
-function SizeChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function SizeChip({ label, selected, disabled, onPress }: { label: string; selected: boolean; disabled?: boolean; onPress: () => void }) {
   const v = useRef(new Animated.Value(selected ? 1 : 0)).current;
   useEffect(() => {
     Animated.spring(v, { toValue: selected ? 1 : 0, friction: 6, useNativeDriver: false }).start();
   }, [selected, v]);
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }}>
+    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected, disabled }} accessibilityLabel={`Tamanho ${label}${disabled ? ", esgotado" : ""}`}>
       <Animated.View
         style={[
           styles.size,
@@ -245,13 +270,13 @@ function SizeChip({ label, selected, onPress }: { label: string; selected: boole
           },
         ]}
       >
-        <Text style={[styles.sizeTxt, selected && { color: colors.cream }]}>{label}</Text>
+        <Text style={[styles.sizeTxt, selected && { color: colors.cream }, disabled && styles.sizeOff]}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
 }
 
-function StockLine({ stock }: { stock: number }) {
+function StockLine({ stock, chooseSize }: { stock: number; chooseSize?: boolean }) {
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1600, easing: Easing.out(Easing.quad), useNativeDriver: true }));
@@ -259,7 +284,9 @@ function StockLine({ stock }: { stock: number }) {
     return () => loop.stop();
   }, [pulse]);
   const color = stock === 0 ? colors.err : stock <= 5 ? colors.gold : colors.ok;
-  const text = stock === 0 ? "Esgotado no momento" : stock <= 5 ? `Restam apenas ${stock} unidades` : "Em estoque, pronto para envio";
+  const text = chooseSize
+    ? stock === 0 ? "Esgotado no momento" : "Escolha o tamanho para ver a disponibilidade"
+    : stock === 0 ? "Esgotado neste tamanho" : stock <= 5 ? `Restam apenas ${stock} unidade${stock > 1 ? "s" : ""}` : "Em estoque, pronto para envio";
   return (
     <View style={styles.stock}>
       <View style={{ width: 10, height: 10, alignItems: "center", justifyContent: "center" }}>
@@ -303,6 +330,7 @@ const styles = StyleSheet.create({
   sizes: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   size: { minWidth: 54, height: 48, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   sizeTxt: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
+  sizeOff: { color: colors.muted, textDecorationLine: "line-through", opacity: 0.5 },
   sizeMsg: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.err, marginTop: 8 },
   stock: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 20 },
   stockTxt: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ink },

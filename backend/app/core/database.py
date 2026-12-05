@@ -31,6 +31,14 @@ async def close_client() -> None:
 async def create_indexes() -> None:
     db = get_db()
     await db.users.create_index([("email", ASCENDING)], unique=True)
+    # Um CPF por conta (contas antigas sem CPF não entram no índice)
+    await db.users.create_index([("cpf", ASCENDING)], unique=True, name="cpf_unique",
+                                partialFilterExpression={"cpf": {"$type": "string"}})
+    # Cupom: uma vez por pessoa (por conta e por CPF)
+    await db.coupon_uses.create_index([("coupon_id", ASCENDING), ("user_id", ASCENDING)], unique=True)
+    await db.coupon_uses.create_index([("coupon_id", ASCENDING), ("cpf", ASCENDING)], unique=True,
+                                      name="coupon_cpf_unique", partialFilterExpression={"cpf": {"$type": "string"}})
+    await db.coupon_uses.create_index([("order_id", ASCENDING)])
     await db.categories.create_index([("slug", ASCENDING)], unique=True)
     await db.products.create_index([("slug", ASCENDING)], unique=True)
     await db.products.create_index([("category_slug", ASCENDING), ("active", ASCENDING)])
@@ -41,5 +49,8 @@ async def create_indexes() -> None:
     await db.orders.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
     await db.orders.create_index([("number", ASCENDING)], unique=True)
     await db.coupons.create_index([("code", ASCENDING)], unique=True)
+    await db.orders.create_index([("payment_status", ASCENDING), ("created_at", ASCENDING)])
+    await db.password_resets.create_index([("user_id", ASCENDING)])
+    await db.password_resets.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
     await db.loyalty_transactions.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
     log.info("Índices verificados")

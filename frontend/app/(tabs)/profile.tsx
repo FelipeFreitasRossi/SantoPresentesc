@@ -56,6 +56,15 @@ export default function ProfileScreen() {
     >
       <Text style={styles.eyebrow}>MINHA CONTA</Text>
       <Text style={styles.title}>Olá, {user.name.split(" ")[0]}</Text>
+      {user.role === "admin" && (
+        <View style={styles.adminCard}>
+          <Icon name="grid" size={20} color={colors.gold2} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.adminT}>Você é administrador</Text>
+            <Text style={styles.adminD}>O painel da loja fica no computador, num endereço separado (pasta admin).</Text>
+          </View>
+        </View>
+      )}
 
       <View style={styles.tabs}>
         {([["club", "Santo Club"], ["orders", "Pedidos"], ["profile", "Meus dados"]] as [Tab, string][]).map(([k, label]) => (
@@ -70,6 +79,14 @@ export default function ProfileScreen() {
           <View style={{ alignItems: "center" }}>
             <MemberCard user={user} width={Math.min(width - 40, 460)} />
           </View>
+          <Pressable onPress={() => router.push("/rewards")} style={styles.rewardsCta} accessibilityRole="button">
+            <Icon name="gift" size={22} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rewardsT}>Trocar pontos por peças</Text>
+              <Text style={styles.rewardsD}>Veja as peças disponíveis para resgate</Text>
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.primary} />
+          </Pressable>
           <Text style={styles.section}>Extrato de pontos</Text>
           <PointsTab key={`p${reloadKey}`} />
         </View>
@@ -95,7 +112,7 @@ function GuestProfile() {
         <MemberCard width={Math.min(width - 40, 460)} />
       </View>
       <View style={{ marginTop: 22 }}>
-        {["1 ponto a cada R$ 1 em compras", "100 pontos = R$ 5 de desconto", "Acompanhe seus pedidos em tempo real", "Favoritos salvos na sua conta"].map((t) => (
+        {["1 ponto a cada R$ 1 em compras", "Troque pontos por peças da loja", "Acompanhe seus pedidos em tempo real", "Favoritos salvos na sua conta"].map((t) => (
           <View key={t} style={styles.guestRow}>
             <Icon name="check" size={16} color={colors.primary} strokeWidth={2.4} />
             <Text style={styles.guestTxt}>{t}</Text>
@@ -104,6 +121,7 @@ function GuestProfile() {
       </View>
       <Button title="Criar conta e receber meu cartão" onPress={() => router.push({ pathname: "/auth", params: { tab: "register" } })} style={{ marginTop: 22 }} />
       <Button title="Já tenho conta" variant="outline" onPress={() => router.push("/auth")} style={{ marginTop: 10 }} />
+      <LegalLinks />
     </ScrollView>
   );
 }
@@ -183,16 +201,22 @@ function OrderCard({ order: o, open, onToggle, onCancel }: { order: Order; open:
               <SmartImage uri={l.image} style={{ width: 44, height: 54 }} rounded={8} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.itemName} numberOfLines={1}>{l.name}</Text>
-                <Text style={styles.orderMeta}>{l.quantity}× {money(l.unit_price_cents)}{l.variant ? ` · Tam. ${l.variant}` : ""}</Text>
+                <Text style={styles.orderMeta}>
+                  {l.quantity}× {l.reward ? `resgate · ${num(l.points_cost ?? 0)} pts` : money(l.unit_price_cents)}{l.variant ? ` · Tam. ${l.variant}` : ""}
+                </Text>
               </View>
             </View>
           ))}
-          {o.payment_status === "pendente" ? (
-            <Text style={styles.notice}>Aguardando pagamento. Os +{num(o.points_to_earn)} pontos entram após a aprovação.</Text>
+          {o.payment_status === "pendente" && o.status !== "cancelado" ? (
+            <View>
+              <Text style={styles.notice}>Aguardando pagamento. Os +{num(o.points_to_earn)} pontos entram após a aprovação.</Text>
+              <Button title="Pagar agora" small onPress={() => router.push({ pathname: "/order-success", params: { id: o.id } })} style={{ marginTop: 10, alignSelf: "flex-start" }} />
+            </View>
           ) : o.points_earned ? (
             <Text style={styles.notice}>+{num(o.points_earned)} pontos creditados por este pedido.</Text>
           ) : null}
           <View style={{ marginTop: 14 }}><OrderTimeline order={o} /></View>
+          {o.tracking_code ? <Text style={styles.orderMeta}>Código de rastreio: <Text style={{ fontFamily: fonts.bold, color: colors.ink }}>{o.tracking_code}</Text></Text> : null}
           {o.status === "pedido_recebido" && o.payment_status === "pendente" && (
             <Pressable onPress={onCancel} hitSlop={8}>
               <Text style={styles.cancel}>Cancelar pedido</Text>
@@ -206,7 +230,7 @@ function OrderCard({ order: o, open, onToggle, onCancel }: { order: Order; open:
 
 /* ---------- Pontos ---------- */
 function PointsTab() {
-  const [data, setData] = useState<{ history: LedgerEntry[]; rules: { point_value_cents: number; min_redeem: number; max_redeem_percent: number } } | null>(null);
+  const [data, setData] = useState<{ history: LedgerEntry[] } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     api.loyalty().then(setData).catch((e) => setError(e?.message ?? "Erro"));
@@ -227,7 +251,7 @@ function PointsTab() {
         </View>
       ))}
       <Text style={styles.notice}>
-        Cada ponto vale {money(data.rules.point_value_cents)}. Resgate mínimo de {data.rules.min_redeem} pontos, até {data.rules.max_redeem_percent}% do valor das peças.
+        Seus pontos são trocados apenas por peças da loja — não viram desconto nem dinheiro. Pontos de compras entram quando o pagamento é aprovado.
       </Text>
     </View>
   );
@@ -268,14 +292,43 @@ function ProfileTab() {
     <View style={{ gap: 12 }}>
       <Field label="Nome" value={name} onChangeText={setName} />
       <Field label="E-mail" value={user?.email ?? ""} editable={false} />
+      <Field
+        label={user?.cpf_verified_by === "receita" ? "CPF (conferido na Receita)" : "CPF"}
+        value={user?.cpf ?? "Será pedido na finalização da compra"}
+        editable={false}
+      />
       <Field label="Celular" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Button title="Salvar alterações" onPress={save} loading={saving} />
       <Button title="Sair da conta" variant="outline" onPress={doLogout} />
+      <LegalLinks />
+    </View>
+  );
+}
+
+function LegalLinks() {
+  return (
+    <View style={styles.legal}>
+      {[["termos", "Termos de uso"], ["privacidade", "Privacidade"], ["trocas", "Trocas e devoluções"]].map(([k, l]) => (
+        <Pressable key={k} onPress={() => router.push(`/legal/${k}`)} hitSlop={6}>
+          <Text style={styles.legalLink}>{l}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  rewardsCta: {
+    flexDirection: "row", alignItems: "center", gap: 12, marginTop: 20, padding: 16, borderRadius: radius.md,
+    borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper,
+  },
+  rewardsT: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
+  rewardsD: { fontFamily: fonts.body, fontSize: 12.5, color: colors.muted, marginTop: 2 },
+  adminCard: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.night, borderRadius: radius.md, padding: 16, marginTop: 14 },
+  adminT: { fontFamily: fonts.bold, fontSize: 15, color: colors.onDark },
+  adminD: { fontFamily: fonts.body, fontSize: 12.5, color: "rgba(245,240,228,0.7)", marginTop: 2 },
+  legal: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 18, marginTop: 28 },
+  legalLink: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.muted, textDecorationLine: "underline" },
   wrap: { paddingHorizontal: 20, paddingBottom: 40, maxWidth: 700, width: "100%", alignSelf: "center" },
   eyebrow: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 3, color: colors.gold },
   title: { fontFamily: fonts.display, fontSize: 44, lineHeight: 50, color: colors.ink },

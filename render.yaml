@@ -1,0 +1,69 @@
+# Blueprint do Render (https://render.com): New > Blueprint > aponte para este repositório.
+# Os valores marcados com sync: false são pedidos no painel na criação (não ficam no código).
+services:
+  - type: web
+    name: santopresentesc-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: santopresentesc
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PUBLIC_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ADMIN_ORIGINS
+        sync: false # URL do painel publicado, ex.: https://santopresentesc-admin.onrender.com
+      - key: MERCADOPAGO_ACCESS_TOKEN
+        sync: false
+      - key: MERCADOPAGO_PUBLIC_KEY
+        sync: false
+      - key: MERCADOPAGO_WEBHOOK_SECRET
+        sync: false
+      - key: SERPRO_CONSUMER_KEY
+        sync: false
+      - key: SERPRO_CONSUMER_SECRET
+        sync: false
+      - key: MELHORENVIO_TOKEN
+        sync: false
+      - key: MELHORENVIO_SANDBOX
+        value: "false"
+      - key: MELHORENVIO_FROM_CEP
+        sync: false
+      - key: MELHORENVIO_CONTACT_EMAIL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+
+  # Painel administrativo (React + Vite) — site estático separado da loja
+  - type: web
+    name: santopresentesc-admin
+    runtime: static
+    rootDir: admin
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow
+    envVars:
+      - key: VITE_API_URL
+        sync: false # ex.: https://santopresentesc-api.onrender.com/api
+      - key: VITE_STORE_URL
+        sync: false

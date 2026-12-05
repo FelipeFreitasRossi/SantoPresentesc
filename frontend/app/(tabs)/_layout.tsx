@@ -6,7 +6,7 @@ import { colors } from "@/constants/theme";
 export default function TabsLayout() {
   return (
     <Tabs
-      tabBar={(props) => <TabBar {...(props as any)} />}
+      tabBar={(props) => <TabBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.cream } }}
     >
       <Tabs.Screen name="index" options={{ title: "Início" }} />

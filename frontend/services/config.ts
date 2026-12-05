@@ -18,3 +18,12 @@ function resolveApiUrl(): string {
 }
 
 export const API_URL = resolveApiUrl();
+
+/** Origem do servidor (sem /api), para montar o endereço das imagens enviadas pelo painel. */
+export const API_ORIGIN = API_URL.replace(/\/api$/, "");
+
+/** Imagens enviadas pelo painel ficam como "/api/images/<id>"; as externas já são URLs completas. */
+export function resolveImage(uri?: string | null): string | undefined {
+  if (!uri) return undefined;
+  return uri.startsWith("/") ? API_ORIGIN + uri : uri;
+}

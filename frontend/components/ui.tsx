@@ -8,6 +8,7 @@ import {
 } from "react-native";
 
 import { colors, fonts, radius } from "@/constants/theme";
+import { resolveImage } from "@/services/config";
 import { haptic } from "@/services/haptics";
 import { Icon, type IconName } from "./Icon";
 import { BrandLogo } from "./Logo";
@@ -97,7 +98,7 @@ export function SmartImage({ uri, style, rounded = 0 }: { uri?: string | null; s
   }
   return (
     <ExpoImage
-      source={{ uri: uri! }}
+      source={{ uri: resolveImage(uri)! }}
       style={[style, { borderRadius: rounded }]}
       contentFit="cover"
       transition={350}

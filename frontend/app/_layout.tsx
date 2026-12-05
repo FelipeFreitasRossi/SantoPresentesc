@@ -59,8 +59,11 @@ export default function RootLayout() {
                     <Stack.Screen name="(tabs)" />
                     <Stack.Screen name="product/[slug]" options={{ animation: "fade_from_bottom" }} />
                     <Stack.Screen name="checkout" />
+                    <Stack.Screen name="rewards" />
                     <Stack.Screen name="order-success" options={{ animation: "fade", gestureEnabled: false }} />
                     <Stack.Screen name="auth" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+                    <Stack.Screen name="forgot-password" />
+                    <Stack.Screen name="legal/[doc]" />
                   </Stack>
                 )}
                 <Boot fontsReady={fontsReady} />
@@ -78,11 +81,17 @@ function Boot({ fontsReady }: { fontsReady: boolean }) {
   const { ready: authReady } = useAuth();
   const { ready: cartReady } = useCart();
   const [catalogDone, setCatalogDone] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    // Não prende a abertura se o servidor demorar: depois de 4 s a loja abre e mostra o erro com "Tentar de novo".
-    const limit = setTimeout(() => setCatalogDone(true), 4000);
+    // A abertura nunca espera o servidor por mais de 2,5 s: a loja abre e cada tela carrega/mostra "Tentar de novo" sozinha.
+    const cap = setTimeout(() => setTimedOut(true), 2500);
+    return () => clearTimeout(cap);
+  }, []);
+
+  useEffect(() => {
+    const limit = setTimeout(() => setCatalogDone(true), 2500);
     getCategories()
       .catch(() => {})
       .finally(() => {
@@ -92,7 +101,7 @@ function Boot({ fontsReady }: { fontsReady: boolean }) {
     return () => clearTimeout(limit);
   }, []);
 
-  const progress = 10 + (fontsReady ? 30 : 0) + (authReady ? 25 : 0) + (cartReady ? 10 : 0) + (catalogDone ? 25 : 0);
+  const progress = timedOut && fontsReady ? 100 : 10 + (fontsReady ? 30 : 0) + (authReady ? 25 : 0) + (cartReady ? 10 : 0) + (catalogDone ? 25 : 0);
   const onDone = useCallback(() => {
     setVisible(false);
     markBooted();
